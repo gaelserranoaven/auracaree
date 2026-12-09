@@ -125,20 +125,16 @@ Un service worker defectuoso **queda instalado en los equipos del personal** y n
 
 ## 9. Cómo se publica (por etapas)
 
-1. **Rama y local:** `npm run build && npm test`. Probar con `npx http-server -p 8000` en `http://localhost:8000/src/`:
-   - instalar;
-   - sin red (DevTools → *Offline*);
-   - versión nueva y "Actualizar";
-   - `?sin-sw`;
-   - `npm run sw:apagar`.
-2. **Revisión de Gael** del informe y de las capturas. **Nada se publica sin su visto bueno.**
-3. **Publicación** en `master`. Probar en un Android real y en un iPhone real:
+1. **Solo en este computador** (decisión de Gael, 2026-12-08). Todo se construye y se prueba en local con `npx http-server -p 8000 -c-1` en `http://localhost:8000/src/`. No hay push.
+2. **Las 9 puertas de calidad de la sección 12, todas en verde.** La de **desinstalación y recuperación** es la principal. Si una puerta falla, se corrige y se vuelven a correr **todas**, no solo la que falló.
+3. **Revisión de Gael** del informe de puertas y de las capturas. **Nada se publica sin su visto bueno.**
+4. **Publicación** en `master`. Probar en un Android real y en un iPhone real:
    - instalar;
    - iniciar sesión;
    - inactividad;
    - sin red;
    - actualizar con una nota a medio escribir.
-4. **Una semana de observación** antes de dar la fase por cerrada. El interruptor está listo desde el día 1.
+5. **Una semana de observación** antes de dar la fase por cerrada. El interruptor está listo desde el día 1.
 
 ## 10. Terminado cuando
 
@@ -160,3 +156,102 @@ Un service worker defectuoso **queda instalado en los equipos del personal** y n
 | `max-age=600` de Pages retrasa la actualización | `updateViaCache: 'none'` |
 | iPhone: sesión aparte y sin aviso de instalación | Instrucciones explícitas y prueba en un equipo real |
 | Mudanza a dominio propio | Todas las rutas son relativas; `id` relativo. Al mudarse, la app instalada se reinstala desde el dominio nuevo (se documenta) |
+
+## 12. Puertas de calidad (se pasan todas en este computador antes de publicar)
+
+Cada puerta tiene criterios de "pasa / no pasa". El informe lleva una fila por criterio con su evidencia (salida de un comando, captura o lo que se vio en DevTools). **"No lo pude verificar" cuenta como no pasa.**
+
+Reglas para probar:
+- Durante las pruebas **no se guarda nada en la base del piloto**: no se firman notas (son inmutables), no se crean residentes ni usuarios. El borrador de una nota se escribe y no se guarda.
+- Las contraseñas las escribe Gael en el navegador. Nunca van en el chat, en archivos ni en comandos.
+- Navegadores: Chrome y Edge, que son los instalados aquí.
+
+### Puerta 1 (principal): desinstalación y recuperación
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 1.1 | Desinstalar la app desde Chrome **marcando** "borrar también los datos" | No queda service worker, ni caché `auracare-*`, ni sesión guardada. La dirección web sigue funcionando en el navegador |
+| 1.2 | Desinstalar **sin** marcar esa casilla | Se documenta exactamente qué queda (service worker, caché y **la sesión abierta**) y la guía de `OPERACION.md` indica cerrar sesión antes de desinstalar en equipos compartidos |
+| 1.3 | `?sin-sw` en un equipo con la app funcionando | 0 service workers y 0 cachés `auracare-*`. Al recargar varias veces sigue sin service worker. `?con-sw` lo vuelve a instalar |
+| 1.4 | `npm run sw:apagar`, servido, con una pestaña abierta en la versión normal | El service worker se desinstala y las cachés se borran. La pestaña recarga **como máximo una vez** y la app queda funcionando por red. En la segunda visita no hay service worker |
+| 1.5 | **Peor caso:** se sirve a propósito un service worker dañado (responde en blanco a la navegación) y después el apagado | El equipo se recupera solo al volver a abrir la app, sin tocar DevTools. Si hace falta una recarga manual, queda documentado |
+| 1.6 | Volver al estado normal con `npm run build` tras 1.4 | El service worker normal se instala otra vez y `npm test` pasa en los dos estados |
+| 1.7 | Último recurso manual: borrar los datos del sitio desde la configuración del navegador | No queda nada. Los pasos, con capturas, están en `OPERACION.md` para dar soporte por teléfono |
+
+### Puerta 2: funcionamiento principal
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 2.1 | `npm run build && npm test` | Verde, sin pruebas omitidas |
+| 2.2 | La app abre, inicia sesión y navega por panel, personas, ficha, nueva nota, asistencia y Más | Igual que antes, con y sin service worker. Sin errores en la consola |
+| 2.3 | DevTools → *Application → Manifest* | Sin errores ni advertencias de instalabilidad |
+| 2.4 | Instalar desde el menú Más | Abre en ventana propia, con su ícono y su nombre. El botón desaparece una vez instalada |
+| 2.5 | La landing, `privacidad.html`, `terminos.html` y la 404 | No las controla el service worker (su alcance es solo `/src/`) |
+
+### Puerta 3: conexión
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 3.1 | Abrir la app sin red | Abre y dice "Sin conexión a internet", con el botón de reintentar. Nunca la página de error del navegador ni una pantalla en blanco |
+| 3.2 | Perder la red con la sesión abierta | Aparece el aviso que ya existe ("los cambios NO se guardarán"). Al volver la red, desaparece y la app sigue |
+| 3.3 | Red lenta (DevTools → *Slow 4G*) | La app carga completa. Ninguna petición se queda colgada por el service worker |
+| 3.4 | Internet sí, Supabase no (bloquear `*.supabase.co` en DevTools) | Mensaje de error claro, no pantalla en blanco |
+| 3.5 | Pestaña *Network* durante una sesión normal | Ninguna petición a Supabase aparece servida por "(ServiceWorker)" |
+
+### Puerta 4: ciberseguridad y privacidad
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 4.1 | *Application → Cache Storage* tras usar la app con sesión | Una sola caché, `auracare-carcasa-<versión>`, con **exactamente** la lista de precarga. Ninguna respuesta de Supabase |
+| 4.2 | CSP de `src/index.html` | Idéntico al de antes (comparado con `git diff`). Cero violaciones de CSP en la consola |
+| 4.3 | Contenido de `src/sw.js` | Sin claves, sin la URL de Supabase, sin `importScripts`, sin código de terceros |
+| 4.4 | Después de cerrar sesión | `localStorage` no tiene el token de Supabase. La caché solo tiene la carcasa |
+| 4.5 | Peticiones a terceros (pestaña *Network*) | Solo Supabase. Nada nuevo |
+| 4.6 | `npm audit --omit=dev` | Sin vulnerabilidades altas o críticas nuevas frente a antes de la fase |
+| 4.7 | Revisión de seguridad del diff de la fase (skill `/security-review`) | Sin hallazgos sin resolver |
+| 4.8 | Política de privacidad | Nombra la caché y la clave `auracare_sin_sw`. Las pruebas de inventario pasan |
+
+### Puerta 5: optimización
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 5.1 | Lighthouse móvil de la app, mediana de 3 | Rendimiento no baja más de 2 puntos frente a `docs/rendimiento-linea-base.md`. Accesibilidad 100 |
+| 5.2 | Segunda visita (con service worker) frente a la primera | La segunda es igual o más rápida. Se reportan los dos tiempos |
+| 5.3 | Tamaño total de la precarga | Se reporta en KB, archivo por archivo. No hay nada precargado que la app no use |
+| 5.4 | Crecimiento de `app.js` | Menos de 5 KB frente a antes de la fase |
+
+### Puerta 6: actualizaciones
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 6.1 | Primera instalación del service worker | La página **no** se recarga sola |
+| 6.2 | Se recompila con la app abierta | Aparece "Hay una versión nueva de AuraCare". Sin pulsar nada, la página no se recarga |
+| 6.3 | Pulsar "Actualizar" con un borrador de nota escrito | Recarga una sola vez, queda en la versión nueva (se ve en Más → compilación) y **el borrador sigue ahí** |
+| 6.4 | Dos pestañas abiertas al actualizar | Las dos terminan en la versión nueva. Ninguna queda con archivos mezclados ni en blanco |
+
+### Puerta 7: sesión y equipos compartidos
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 7.1 | Cierre por inactividad en la app instalada | Funciona igual que en el navegador (se simula poniendo una hora antigua en `auracare_ultima_actividad`) |
+| 7.2 | Abrir la app instalada sin red con una sesión vencida | No muestra datos de nadie. Pide ingresar cuando vuelva la red |
+| 7.3 | Cerrar sesión en la app instalada | Vuelve al ingreso. Al reabrir la app, sigue pidiendo ingresar |
+
+### Puerta 8: accesibilidad
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 8.1 | Aviso de versión nueva y botón Instalar | Se usan con teclado, el lector de pantalla los anuncia y tienen foco visible |
+| 8.2 | Contraste en Centro Día y Centro Noche | Mínimo 4,5:1 en textos y botones nuevos |
+| 8.3 | Tamaño de los botones nuevos en celular | Mínimo 44 px de alto |
+
+### Puerta 9: compatibilidad
+
+| # | Criterio | Pasa si |
+|---|---|---|
+| 9.1 | Chrome en este computador | Puertas 1 a 8 |
+| 9.2 | Edge en este computador | Instala, abre sin red, actualiza y `?sin-sw` funciona |
+| 9.3 | Ancho de celular (DevTools, 390 px) | Menú Más, aviso de versión e instrucciones de instalación sin recortes |
+| 9.4 | Un navegador sin service worker (ventana privada de Firefox, si se instala) | La app funciona normal, sin errores. Hoy Firefox no está instalado: queda como **no verificado** |
+
+**Quedan para después de la aprobación de Gael** (necesitan el sitio publicado y equipos reales): Android con Chrome, iPhone con Safari y la semana de observación.

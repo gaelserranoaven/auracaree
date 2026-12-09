@@ -95,15 +95,13 @@ Datos del entorno:
    - `pwa.js` recarga en `controllerchange` solo con la marca de "Actualizar" pulsado;
    - `tools/armar-sitio.mjs` publica `src/manifest.webmanifest` y `src/sw.js` (ya están en `OPCIONALES`), y `sitio.test.mjs` sigue en verde;
    - el humo renderiza el menú Más con y sin la opción de instalar.
-10. **Verificación local** con `npm run build && npm test` y `npx http-server -p 8000 -c-1`, en `http://localhost:8000/src/`. Si tienes una herramienta de navegador (Playwright o Chrome DevTools Protocol), úsala. Si no, deja el guion de verificación manual en el informe. Comprueba:
-    - que DevTools no marca errores en el manifest;
-    - que la app instala;
-    - que en *Offline* abre y muestra el texto de sin conexión;
-    - que *Cache Storage* solo tiene `auracare-carcasa-<versión>` con la lista exacta;
-    - que tras recompilar aparece "Hay una versión nueva" y que "Actualizar" recarga una sola vez **conservando un borrador de nota escrito antes**;
-    - que `?sin-sw` limpia;
-    - que `npm run sw:apagar`, servido, desregistra y limpia, y que `npm run build` lo restaura.
-    Mide Lighthouse móvil de la app (mediana de 3) y compáralo con `docs/rendimiento-linea-base.md`.
+10. **Puertas de calidad.** Corre las 9 puertas de la sección 12 de la arquitectura, **todas en este computador**, con `npx http-server -p 8000 -c-1` en `http://localhost:8000/src/`.
+    - La **Puerta 1 (desinstalación y recuperación)** es la principal: si no pasa completa, la fase no se entrega.
+    - Usa una herramienta de navegador (Chrome DevTools Protocol con el Chrome instalado) para todo lo que se pueda automatizar. Lo que exija una sesión real lo hace Gael con un guion corto que tú le das.
+    - **No guardes nada en la base del piloto** durante las pruebas: no firmes notas (son inmutables) ni crees residentes o usuarios.
+    - Las contraseñas las escribe Gael en el navegador. Nunca las pidas en el chat ni las pongas en archivos o comandos.
+    - Si una puerta falla, corrige y vuelve a correr **todas**.
+    - "No lo pude verificar" cuenta como no pasa, y se dice así en el informe.
 11. **Documentación.**
     - `docs/CHANGELOG.md`: entrada "Pre-lanzamiento, Fase H", en el estilo de las anteriores. Di qué se verificó y qué **no**.
     - `docs/MOBILE-Y-PRIVACIDAD.md`: estado de la Fase H.
@@ -119,7 +117,7 @@ Datos del entorno:
 ## Informe final (en el chat, máximo ~400 palabras)
 
 1. Commits creados, con una línea cada uno.
-2. Qué verificaste y cómo, y qué no pudiste verificar.
+2. **Tabla de las 9 puertas**: una fila por criterio (1.1, 1.2…), con Pasa / No pasa / No verificado y la evidencia.
 3. Resultado de Lighthouse antes y después.
 4. Cualquier desviación de la arquitectura, con su motivo.
 5. Pasos que le quedan a Gael: publicar, probar en Android y en iPhone reales, y la semana de observación.
