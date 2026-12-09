@@ -1,0 +1,40 @@
+# Monitor de disponibilidad: cada 30 minutos revisa la landing, la app y Supabase Auth.
+# Si algo no responde, el workflow falla y GitHub envía un correo a quien tenga activadas las notificaciones
+# de Actions (Settings -> Notifications -> Actions -> "Send notifications for failed workflows only").
+# Límites: GitHub puede retrasar los cron varios minutos y DESACTIVA los programados tras 60 días sin
+# actividad en el repositorio (hay que reactivarlos en la pestaña Actions). Guía: docs/OPERACION.md, "Monitoreo".
+name: Monitor de disponibilidad
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: src/lib/supabase.js
+          sparse-checkout-cone-mode: false
+      - name: Revisar sitio y Supabase Auth
+        shell: bash
+        run: |
+          set -u
+          SUPA=$(grep -o "https://[a-z0-9]*\.supabase\.co" src/lib/supabase.js)
+          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_]*" src/lib/supabase.js)   # clave pública por diseño
+          fallos=0
+          revisar() {  # nombre, url, [encabezado]
+            # curl imprime 000 si no hay conexión o el dominio no existe (así se ve un proyecto Supabase en pausa)
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 ${3:+-H "$3"} "$2")
+            if [ "$codigo" = "200" ]; then echo "OK    $1 ($codigo)"; else echo "::error::$1 respondió $codigo ($2)"; fallos=$((fallos+1)); fi
+          }
+          revisar "Landing" "https://gaelserranoaven.github.io/auracaree/"
+          revisar "App" "https://gaelserranoaven.github.io/auracaree/src/"
+          revisar "Supabase Auth" "$SUPA/auth/v1/health" "apikey: $KEY"
+          [ "$fallos" -eq 0 ] || { echo "::error::$fallos servicio(s) caído(s). Si es Supabase: Dashboard -> proyecto -> Restore (y considerar el plan Pro)."; exit 1; }

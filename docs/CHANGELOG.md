@@ -2,6 +2,26 @@
 
 ## [Sin publicar]
 
+### Pre-lanzamiento, Fase F: operación (guías y scripts; nada ejecutado contra el piloto)
+- **Hallazgo (2026-12-08):** el proyecto Supabase `auracare` está **en pausa** (estado `INACTIVE`) y su dominio no resuelve. Mientras siga así, nadie puede ingresar a la app.
+- **Monitor de disponibilidad** (`.github/workflows/monitor.yml`):
+  - cada 30 minutos revisa la landing, la app y `auth/v1/health` de Supabase con la clave pública;
+  - si algo falla, el workflow falla y GitHub avisa por correo;
+  - probado en local: detecta la pausa actual (código `000`).
+- **`scripts/respaldo.ps1`**: respaldo semanal con `pg_dump` de los esquemas `public`, `private` y `auth`.
+  - Las credenciales salen de variables de entorno.
+  - Se niega a guardar dentro del repositorio.
+  - Comprueba con `pg_restore --list` que el archivo trae las tablas clave y deja un `.sha256` al lado.
+  - La guía de restauración mensual está en un proyecto de pruebas.
+- **`supabase/scripts/limpiar_demo.sql`** reemplaza el bloque del paso 6 de `OPERACION.md`, que tenía un riesgo sin documentar: borrar notas demo con notas reales después rompe para siempre la verificación de la cadena de esa sede.
+  - El script primero diagnostica, sede por sede, si el borrado es seguro.
+  - El borrado va comentado, en una transacción, y verifica la cadena antes del `commit`.
+- **`docs/OPERACION.md`**: guías nuevas de Monitoreo, Respaldos (incluida la prueba de restauración), Search Console y Bing, HTTPS y Limpieza.
+- **Pruebas** (69 → 72): `tests/operacion.test.mjs` comprueba:
+  - que el script de respaldo no trae credenciales;
+  - que el SQL de limpieza no tiene ninguna sentencia que modifique datos sin comentar;
+  - que el monitor solo usa la clave pública.
+
 ### Pre-lanzamiento, Fase E: "Solicitar acceso" con antispam y confirmación
 - **Pantalla "Solicitud recibida"**. Antes, al enviar la solicitud, aparecía un aviso que se iba solo y el formulario volvía a "Iniciar sesión", sin explicar qué seguía. Ahora una pantalla dice:
   - que todavía no hay acceso a nada;

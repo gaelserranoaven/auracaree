@@ -229,6 +229,11 @@ Claude Code redacta guías paso a paso en `docs/OPERACION.md`. Gael ejecuta lo e
 - **Navegadores (opcional).** Playwright sobre landing y login.
 - **HTTPS.** Confirmar "Enforce HTTPS" y repetir `curl -I http://…` tras activar dominio.
 
+**Estado (2026-12-08): guías y scripts hechos, nada ejecutado.** Están en `docs/OPERACION.md`, `.github/workflows/monitor.yml`, `scripts/respaldo.ps1` y `supabase/scripts/limpiar_demo.sql`.
+- La limpieza tiene un riesgo nuevo documentado: borrar notas demo puede romper la cadena.
+- Playwright entre navegadores queda pendiente (opcional).
+- **El proyecto Supabase está en pausa:** hay que restaurarlo.
+
 ### Fase G — Analítica y conversiones · S (tras decisión)
 
 **Propuesta por defecto:** medir solo los clics al WhatsApp y las visitas, **solo en la landing**, sin cookies y sin identificar personas. **Cero analítica dentro de la app.**

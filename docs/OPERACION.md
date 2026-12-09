@@ -28,7 +28,7 @@
    ```
    Desde ahí, el SuperAdmin aprueba al resto en **Gestión de Usuarios** (asigna rol, sede y jornada).
 5. **Reasignar los usuarios del piloto**: cada persona se registra con su correo institucional y el SuperAdmin le asigna rol, sede y jornada según la lista que entrega el mantenedor (no se versiona aquí para no publicar datos de personal en un repositorio público).
-6. **Limpiar datos de demostración** antes de cargar datos reales (4 residentes, 2 notas, 1 alerta, etc.). Las notas son inmutables por diseño; para borrarlas hay que deshabilitar el trigger explícitamente:
+6. **(Ver "Limpieza de datos de demostración" más abajo: el bloque de este paso rompe la cadena de integridad si hay notas reales después de las demo. Usar `supabase/scripts/limpiar_demo.sql`.)** Limpiar datos de demostración antes de cargar datos reales (4 residentes, 2 notas, 1 alerta, etc.). Las notas son inmutables por diseño; para borrarlas hay que deshabilitar el trigger explícitamente:
    ```sql
    alter table public.notas disable trigger notas_no_update_delete;
    -- borrar datos de demo (residentes 'r1'…'r4' y sus notas/alertas/asistencias/entregas/pertenencias)
@@ -89,6 +89,53 @@ La app ya está preparada para **Cloudflare Turnstile** o **hCaptcha**. Está ap
 3. Revisar la lista a mano: una solicitud antigua puede ser de alguien real que nadie aprobó.
 
 Borra sobre `auth.users`, no sobre `perfiles`: así no quedan cuentas de Auth que todavía puedan iniciar sesión.
+## Monitoreo
+
+`.github/workflows/monitor.yml` revisa cada 30 minutos la landing, la app y Supabase Auth (`/auth/v1/health`, con la clave pública). Si algo no responde, el workflow falla.
+
+1. Funciona desde que llega a `master` (los workflows programados solo corren en la rama principal). Para probarlo a mano: *Actions → Monitor de disponibilidad → Run workflow*.
+2. Para recibir el aviso: *GitHub → Settings → Notifications → Actions* → marcar el correo para *failed workflows*. Llega a la cuenta dueña del repositorio. Si debe llegar a alguien más, ese alguien necesita acceso al repositorio o un monitor externo (UptimeRobot o similar, con las mismas tres URL).
+3. Límites: GitHub puede retrasar el cron varios minutos y **desactiva los workflows programados tras 60 días sin actividad** en el repositorio; se reactivan en la pestaña *Actions*.
+4. Si falla "Supabase Auth" con código `000`, el dominio del proyecto no existe: casi siempre es un **proyecto en pausa** (plan gratuito). *Dashboard → proyecto → Restore project*. La solución de fondo es el plan Pro.
+
+## Respaldos
+
+1. **Plan Pro** de Supabase: respaldos diarios automáticos (*Database → Backups*).
+2. **Copia semanal propia** con `scripts/respaldo.ps1` (sin credenciales dentro):
+   - Instalar el cliente de PostgreSQL de la misma versión mayor que la base (hoy 17) o más nueva.
+   - Definir `AURACARE_DB_URL` (Dashboard → *Connect* → *Session pooler*, con la contraseña de la base) y `AURACARE_RESPALDO_DIR` (carpeta cifrada de la Fundación, p. ej. una unidad con BitLocker), como variables de entorno del usuario de Windows que lo ejecuta, **nunca en un archivo del repositorio**.
+   - `powershell -ExecutionPolicy Bypass -File scripts\respaldo.ps1`. El script se niega a guardar dentro del repositorio, comprueba que el archivo se puede leer y que trae notas, residentes, perfiles y auditoría, y deja un `.sha256` al lado.
+   - Programarlo con el Programador de tareas de Windows (semanal).
+3. **Quién guarda las llaves**: anotar aquí (sin la contraseña) quién tiene la contraseña de la base y la llave de la unidad cifrada: `[PENDIENTE: Gael]`.
+4. **Prueba de restauración (mensual)**, nunca sobre el proyecto del piloto:
+   - Crear un proyecto Supabase de pruebas (o un PostgreSQL local).
+   - `pg_restore --dbname="<url del proyecto de pruebas>" --no-owner --no-privileges --schema=public --schema=private <archivo>.dump`
+   - Comprobar conteos (`select count(*) from public.notas;` etc.) y que `select * from public.verificar_cadena_notas('<sede>');` da `total = validas`.
+   - Anotar la fecha y el resultado. Borrar el proyecto de pruebas.
+
+## Search Console y Bing
+
+1. *Google Search Console → Agregar propiedad → Prefijo de URL* → `https://gaelserranoaven.github.io/auracaree/`.
+2. Método *Etiqueta HTML*: copiar solo el valor de `content` y pasárselo a Claude Code, que agrega `<meta name="google-site-verification" content="…">` en `index.html` (no requiere cambiar el CSP). Publicar y pulsar *Verificar*.
+3. *Sitemaps* → enviar `https://gaelserranoaven.github.io/auracaree/sitemap.xml`. (En un sitio de proyecto, `robots.txt` no se lee hasta tener dominio propio: por eso se envía a mano.)
+4. *Inspección de URLs* → la landing → *Solicitar indexación*.
+5. Bing Webmaster Tools → *Importar desde Google Search Console*.
+6. Al tener dominio propio: repetir con la propiedad de dominio y cambiar las URL absolutas de la landing (ver comentario en `index.html`).
+
+## HTTPS
+
+- Comprobado el 2026-12-08: la landing y la app responden 200 por HTTPS.
+- Confirmar en *Settings → Pages* que **Enforce HTTPS** está marcado.
+- Al activar un dominio propio: esperar el certificado, marcar *Enforce HTTPS* y comprobar `curl -I http://<dominio>/` → `301` a `https://`.
+
+## Limpieza de datos de demostración
+
+`supabase/scripts/limpiar_demo.sql` (**propuesta, no ejecutada, ALTO RIESGO**). Reemplaza el bloque del paso 6 del checklist.
+
+- **Por qué no basta con borrar.** Cada nota guarda el hash de la anterior de su sede. Si se borra una nota demo y después hay notas reales en la misma sede, la verificación de integridad marcará esa sede como **rota para siempre**.
+- **Orden.** El script primero muestra los residentes demo y cuánto cuelga de ellos (PASO 1). Luego, por sede, dice si borrar sus notas es seguro (PASO 2). El borrado (PASO 3) va comentado, en una sola transacción, y termina verificando la cadena antes del `commit`.
+- **Si una sede dice "NO BORRAR NOTAS".** La alternativa propuesta es dar de egreso a los residentes demo con el motivo "Datos de demostración". Lo decide la Fundación.
+- **Antes de correrlo:** confirmación de la Fundación y respaldo descargado.
 ## Recuperación
 
 - Proyecto pausado: Supabase Dashboard → *Restore project* (tarda unos minutos).
