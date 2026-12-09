@@ -258,7 +258,7 @@ Requisitos y trampas:
 **Terminado cuando:** Lighthouse PWA/instalable en verde, auditoría de caché sin datos de salud y prueba en Android real.
 
 **Estado (2026-12-09): hecho en código y probado en este computador; sin publicar.** Se hicieron los puntos 1 a 5; el botón "Instalar" está en Mi perfil y en el menú Más. Las puertas de calidad de `docs/fase-h-pwa-arquitectura.md` corrieron en Chrome y Edge; el resultado, criterio por criterio, está en `docs/fase-h-informe-puertas.md`.
-**Falta:** el visto bueno de Gael, instalar y desinstalar con el diálogo real del navegador, la prueba en un Android y un iPhone reales y una semana de observación. Push (punto 6) sigue para una fase posterior.
+**Falta:** el visto bueno de Gael, la prueba en un Android y un iPhone reales y una semana de observación. Push (punto 6) sigue para una fase posterior.
 
 ### Fase I — Android nativo · decisión pendiente (ver sección 6)
 

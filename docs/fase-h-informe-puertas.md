@@ -6,14 +6,14 @@ Este informe responde a la sección 12 de `docs/fase-h-pwa-arquitectura.md`: una
 
 ## Resumen
 
-- **37 de 43 criterios pasan completos**, en Chrome 158 y Edge 158.
-- **La puerta principal (desinstalación y recuperación) pasa en todo lo que se pudo automatizar**, incluido el peor caso: con un service worker dañado que dejaba la app en blanco, el equipo se recuperó solo al volver a abrir la app.
+- **40 de 43 criterios pasan completos**, en Chrome 158 y Edge 158.
+- **La puerta principal (desinstalación y recuperación) pasa**, salvo las capturas de pantalla pendientes de 1.7. Incluye el peor caso: con un service worker dañado que dejaba la app en blanco, el equipo se recuperó solo al volver a abrir la app.
 - **1 criterio no se cumple:** `app.js` creció 6,1 KB y el tope era 5 KB (5.4).
-- **5 criterios quedan sin verificar del todo**, y todos necesitan una persona o un equipo que aquí no hay:
-  - instalar y desinstalar con el diálogo real del navegador (1.1, 1.2 y 2.4);
+- **2 criterios quedan sin verificar del todo:**
   - las capturas de pantalla de "borrar los datos del sitio" para la guía de soporte (1.7);
   - un navegador sin service worker, porque Firefox no está instalado (9.4).
-- Algunos criterios que pasan tienen una salvedad anotada en su fila: 2.2 usó una sesión inventada, 7.1 a 7.3 se probaron en una pestaña y no en la ventana de la app instalada, y 8.1 no se probó con un lector de pantalla real.
+- **Instalar y desinstalar con el diálogo real de Chrome sí se probó** (1.1, 1.2 y 2.4), en un perfil desechable. En Edge no.
+- Algunos criterios que pasan tienen una salvedad anotada en su fila: 2.2 usó una sesión inventada, 2.4 no pasó por el botón de la app, 7.1 a 7.3 se probaron en una pestaña y no en la ventana de la app instalada, y 8.1 no se probó con un lector de pantalla real.
 
 ## Cómo se probó
 
@@ -21,14 +21,15 @@ Este informe responde a la sección 12 de `docs/fase-h-pwa-arquitectura.md`: una
 - **No se tocó la base del piloto.** El navegador no puede resolver `*.supabase.co` y las respuestas de la base son inventadas. No se usaron contraseñas. El banco anota cualquier intento de escritura: hubo cero.
 - Corrida final: 36 pasan, 0 no pasan y 1 manual, en cada navegador. Las capturas y los resultados están en `_evidencia/fase-h/chrome/` y `_evidencia/fase-h/edge/` (carpeta local, fuera de git; se regenera con `--salida`).
 - `npm run build && npm test`: 92 de 92, sin pruebas omitidas, en los dos estados (normal y `npm run sw:apagar`).
+- **Instalación real en Chrome 158**, con ventana visible y un perfil desechable: el diálogo propio de Chrome se manejó con la API de accesibilidad de Windows. Se instaló dos veces y se desinstaló de las dos formas. Al terminar no quedó ningún acceso directo ni entrada de programa en el equipo.
 - Después de la primera corrida se ajustó el service worker (ver `docs/CHANGELOG.md`) y **se repitieron todas las puertas**, no solo las afectadas.
 
 ## Puerta 1 (principal): desinstalación y recuperación
 
 | # | Resultado | Evidencia |
 |---|---|---|
-| 1.1 | **Sin verificar con el diálogo real** | Lo equivalente sí pasa: tras borrar los datos del sitio quedan 0 service workers, 0 cachés y 0 claves guardadas, incluida la sesión. Falta ver la casilla "Borrar también los datos" en una desinstalación real |
-| 1.2 | **Sin verificar** | El navegador sin ventana no deja instalar. Lo que queda sin marcar la casilla es todo lo del sitio: el service worker, la caché y la sesión. `OPERACION.md` ya pide cerrar sesión antes de desinstalar en equipos compartidos |
+| 1.1 | Pasa | Desinstalación real en Chrome marcando "Quitar los datos de esta app de Chrome": quedan 0 service workers, 0 cachés y 0 claves guardadas. La dirección web vuelve a abrir en el navegador |
+| 1.2 | Pasa | Desinstalación real en Chrome sin marcar la casilla (viene desmarcada): se quita el acceso directo, pero quedan el service worker, la caché y lo guardado por el sitio. Al instalar de nuevo, la app encontró esos datos. `OPERACION.md` pide cerrar sesión antes de desinstalar en equipos compartidos |
 | 1.3 | Pasa | Tras `?sin-sw`: 0 service workers y 0 cachés; tras 2 recargas, igual. `?con-sw` lo vuelve a instalar y borra la marca |
 | 1.4 | Pasa | Con una pestaña abierta: 0 service workers, 0 cachés y 1 recarga automática. En la segunda visita sigue sin service worker. Al abrir la app de nuevo: 1 recarga y sin bucle |
 | 1.5 | Pasa | El service worker dañado dejó la app en blanco. Tras publicar el interruptor y abrir la app: app visible, sin recarga manual, 0 service workers y 0 cachés |
@@ -42,7 +43,7 @@ Este informe responde a la sección 12 de `docs/fase-h-pwa-arquitectura.md`: una
 | 2.1 | Pasa | 92 de 92, 0 omitidas |
 | 2.2 | Pasa | Con y sin service worker: abre con sesión y recorre los 11 módulos sin errores en la consola. La sesión es inventada: **no se probó el ingreso con una contraseña real** |
 | 2.3 | Pasa | 0 errores de instalabilidad y 0 errores del manifest, según DevTools |
-| 2.4 | **Sin verificar con el diálogo real** | Con el aviso del navegador simulado: el panel aparece en Mi perfil, llama a la instalación una vez y desaparece después. Falta instalar de verdad y ver la ventana propia con su ícono |
+| 2.4 | Pasa | Instalación real en Chrome: el diálogo "Instalar la app" muestra AuraCare, se instala, crea el acceso directo en el menú Inicio y la app abre en ventana propia (`display-mode: standalone`). El diálogo se abrió con el aviso real de Chrome, pedido directamente; el botón de Mi perfil se probó aparte, con el aviso simulado. No se revisó el ícono a la vista |
 | 2.5 | Pasa | La landing, `privacidad.html`, `terminos.html` y la 404 quedan libres del service worker |
 
 ## Puerta 3: conexión
@@ -121,7 +122,7 @@ Probado en una pestaña del navegador, no en la ventana de la app instalada. En 
 | # | Resultado | Evidencia |
 |---|---|---|
 | 9.1 | Pasa | Chrome 158: puertas 1 a 8 con las salvedades de arriba |
-| 9.2 | Pasa | Edge 158: los mismos 36 criterios automáticos. La instalación real tampoco se probó en Edge |
+| 9.2 | Pasa | Edge 158: los mismos 36 criterios automáticos. **La instalación con el diálogo real no se probó en Edge**, solo en Chrome |
 | 9.3 | Pasa | A 390 px nada desborda en el aviso, el menú Más ni Mi perfil. En el ingreso, la franja termina en 63 px y la tarjeta empieza en 120 px (`celular-*.png`) |
 | 9.4 | **Sin verificar** | Firefox no está instalado. En código, sin soporte de service worker la app no registra nada (`decidirArranque`, con prueba) |
 
@@ -136,5 +137,4 @@ Ningún hallazgo alto ni medio. Tres notas bajas sobre los ajustes:
 ## Decisiones para Gael
 
 1. **El tope de 5 KB (5.4).** El crecimiento es código propio de la fase: registro, aviso de versión, instalación y las dos salidas de emergencia. Recomiendo aceptar 6,1 KB (1 % de `app.js`, 2,2 KB comprimido). Recortarlo obligaría a sacar parte de las salidas de emergencia.
-2. **La prueba manual de instalar y desinstalar** (unos 2 minutos, 1.1, 1.2 y 2.4). Se puede hacer antes de publicar, sirviendo el sitio en local, o justo después de publicar.
-3. **Publicar.** Tras el visto bueno siguen los pasos de la sección 9 de la arquitectura: publicar en `master`, probar en un Android y un iPhone reales, y una semana de observación con el interruptor listo.
+2. **Publicar.** Tras el visto bueno siguen los pasos de la sección 9 de la arquitectura: publicar en `master`, probar en un Android y un iPhone reales, y una semana de observación con el interruptor listo.

@@ -22,7 +22,7 @@
 - **Pruebas** (72 → 92): `tests/pwa.test.mjs` ejecuta el código real del service worker en un navegador simulado y exige que la app y `src/sw.js` estén en el mismo estado (normal o apagado).
 - **Verificado el 2026-12-09** (detalle criterio por criterio en `docs/fase-h-informe-puertas.md`): las puertas automáticas pasan en Chrome y Edge, incluido el peor caso de un service worker dañado que dejaba la app en blanco. Dos revisiones de seguridad sin hallazgos altos ni medios.
 - **Sin verificar o sin cumplir:**
-  - instalar y desinstalar con el diálogo real del navegador (las pruebas simulan el aviso de instalación);
+  - instalar y desinstalar con el diálogo real en Edge (en Chrome sí se probó, con un perfil desechable);
   - un Android y un iPhone reales, un lector de pantalla real y un navegador sin service worker (Firefox no está instalado);
   - `app.js` creció 6,1 KB (2,2 KB comprimido) y el tope fijado era 5 KB;
   - las capturas de pantalla de "borrar los datos del sitio" para la guía de soporte.
