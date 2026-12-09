@@ -2,14 +2,27 @@
 // Uso: `npm run build` (una vez), `npm run dev` (watch) o `npm run build -- --analizar` (peso del bundle por paquete).
 // El resultado (src/dist) se versiona porque GitHub Pages sirve archivos estáticos sin paso de build.
 // Las fuentes (src/fuentes.css) salen de node_modules a src/dist/fonts/ con hash en el nombre: no se piden a Google.
+// Al final genera src/sw.js (service worker de la app instalable) con la lista exacta de archivos de src/dist.
+// `npm run sw:apagar` (--sw-apagado) publica en su lugar el service worker de emergencia y compila la app sin registro.
 import { build, context } from 'esbuild';
 import { rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { listaPrecache } from './tools/precache.mjs';
 
 // Hora de compilación (Bogotá): se ve en el menú Más y versiona las URL de dist/ para saltar la caché de GitHub Pages
 const ahora = new Date();
 const sello = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' }).format(ahora);
 const version = String(ahora.getTime());
 const analizar = process.argv.includes('--analizar');
+const swApagado = process.argv.includes('--sw-apagado');
+
+// Normal: plantilla + versión + lista exacta de la carcasa. Apagado: el service worker de emergencia, tal cual.
+function escribirSW() {
+  if (swApagado) { writeFileSync('src/sw.js', readFileSync('tools/sw-apagado.js', 'utf8')); return; }
+  const sw = readFileSync('tools/sw-plantilla.js', 'utf8')
+    .replace("'__VERSION__'", JSON.stringify(version))
+    .replace('__PRECACHE__', JSON.stringify(listaPrecache(version), null, 2));
+  writeFileSync('src/sw.js', sw);
+}
 
 const opciones = {
   entryPoints: ['src/main.jsx'],
@@ -24,7 +37,8 @@ const opciones = {
   minify: true,
   jsx: 'automatic',
   target: ['es2020'],
-  define: { 'process.env.NODE_ENV': '"production"', __COMPILACION__: JSON.stringify(sello) },
+  // __SW_ACTIVO__: con false (npm run sw:apagar) la app no registra el service worker y desregistra el que encuentre
+  define: { 'process.env.NODE_ENV': '"production"', __COMPILACION__: JSON.stringify(sello), __SW_ACTIVO__: JSON.stringify(!swApagado) },
   legalComments: 'none',
   metafile: analizar,
   logLevel: 'info',
@@ -59,5 +73,6 @@ if (process.argv.includes('--watch')) {
     .replace(/\.\/dist\/app\.css(\?v=\d+)?/, './dist/app.css?v=' + version)
     .replace(/\.\/dist\/app\.js(\?v=\d+)?/, './dist/app.js?v=' + version);
   writeFileSync('src/index.html', html);
+  escribirSW();
   if (analizar) informe(resultado.metafile);
 }

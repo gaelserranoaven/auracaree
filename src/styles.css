@@ -486,14 +486,22 @@
 .captcha-error{color:var(--alerta-t);font-size:12.5px;margin-top:6px}
 .solicitud-recibida h1:focus{outline:none}
 .solicitud-recibida h1:focus-visible{outline:2px solid var(--marca);outline-offset:4px;border-radius:4px}
-.pasos-solicitud{margin:0 0 16px;padding-left:20px;display:grid;gap:10px;font-size:13.5px;color:var(--texto);line-height:1.5}
-.pasos-solicitud b{color:var(--tinta)}
+.pasos-solicitud,.pasos{margin:0 0 16px;padding-left:20px;display:grid;gap:10px;font-size:13.5px;color:var(--texto);line-height:1.5}
+.pasos-solicitud b,.pasos b{color:var(--tinta)}
+.pasos{margin-bottom:0}
+.instalar-txt{font-size:13.5px;color:var(--texto);line-height:1.5;max-width:60ch;margin-bottom:12px}
 .spark{display:block;margin-top:6px}
 .cookie-btns{display:flex;gap:10px;flex-wrap:wrap}
 .btn-cargando{opacity:.7;pointer-events:none}
 .aviso-global{position:sticky;top:0;z-index:90;padding:9px 16px;text-align:center;font-size:13px;font-weight:600}
 .aviso-global.offline{background:var(--alerta);color:#fff}
 .aviso-global.jornada{background:var(--vigilancia-suave);color:var(--vigilancia-t);border-bottom:1px solid var(--vigilancia-borde)}
+/* Versión nueva de la app instalable: informa y deja decidir cuándo actualizar */
+.aviso-global.version{display:flex;align-items:center;justify-content:center;gap:8px 14px;flex-wrap:wrap;background:linear-gradient(var(--acento-suave),var(--acento-suave)),var(--fondo);color:var(--acento-t);border-bottom:1px solid var(--acento-borde)}
+.aviso-global.version .btn{padding:6px 14px;font-size:13px;min-height:36px;box-shadow:none}
+/* En el ingreso no hay franja de avisos: va fija arriba */
+.aviso-global.fijo{position:fixed;left:0;right:0}
+@media(max-width:880px){.aviso-global.version .btn{min-height:44px}}
 .badge-sello{background:var(--vital-suave);color:var(--vital-t);border:1px solid var(--vital-borde);padding:2px 7px;border-radius:6px;font-weight:600;font-size:11.5px}
 .pantalla-error{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .pantalla-error p{max-width:460px;color:var(--texto-2)}

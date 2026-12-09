@@ -130,3 +130,14 @@ test('solicitud recibida: explica qué sigue, quién aprueba y no promete plazos
   assert.match(html.solicitudRecibida, /Confirma tu correo/);
   assert.doesNotMatch(html.solicitudRecibidaSinCorreo, /Confirma tu correo/);
 });
+test('app instalable: aviso de versión con botón, instalar en Mi perfil y pasos para iPhone', () => {
+  assert.match(html.avisoVersion, /role="status"/);
+  assert.match(html.avisoVersion, /Hay una versión nueva de AuraCare\./);
+  assert.match(html.avisoVersion, /<button type="button"[^>]*>Actualizar<\/button>/);
+  assert.doesNotMatch(html.perfil, /Instalar AuraCare/, 'sin posibilidad de instalar no se ofrece');
+  assert.match(html.perfilInstalable, /<h3>Instalar AuraCare<\/h3>/);
+  assert.match(html.perfilInstalable, /Sigue necesitando internet/);
+  assert.match(html.instalarIOS, /Agregar a inicio/);
+  assert.match(html.instalarIOS, /inicia sesión otra vez/);
+  assert.doesNotMatch(html.instalarIOS, /<button/, 'en iPhone no hay botón: se instala desde Safari');
+});

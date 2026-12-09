@@ -77,6 +77,9 @@ test('la política describe cada clave que la app guarda en el navegador', () =>
   for (const clave of claves) assert.ok(politica.includes(clave), `privacidad.html no menciona la clave ${clave}`);
   assert.match(politica, /sb-…-auth-token/, 'falta la sesión de Supabase');
   assert.match(politica, /sessionStorage|solo vive en esa pestaña/, 'el borrador clínico debe constar como dato de esa pestaña');
+  // Fase H: la caché de la app instalable también es almacenamiento en el equipo, y debe decir que no trae datos de personas
+  assert.match(politica, /auracare-carcasa-/, 'falta la caché de la aplicación instalable');
+  assert.match(politica, /No contiene información de ninguna persona/);
 });
 
 test('la app enlaza las páginas públicas y el aviso no ofrece una elección que no cambia nada', () => {

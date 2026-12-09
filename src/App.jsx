@@ -20,6 +20,8 @@ import { Config } from './components/Config.jsx';
 import { Auditoria } from './components/Auditoria.jsx';
 import { useCentro, CentroSwitch, CieloCambio } from './components/Centro.jsx';
 import { CambioClave } from './components/CambioClave.jsx';
+import { usePwa, AvisoVersion, InstalarApp, IconoInstalar } from './components/Pwa.jsx';
+import { actualizar as actualizarApp, instalar as instalarApp } from './lib/pwa.js';
 
 const AVISO_INACTIVIDAD_MS = 60 * 1000; // aviso antes de cerrar la sesión
 const MARCA_ACTIVIDAD_MS = 15 * 1000; // cada cuánto se guarda la hora de la última actividad (no en cada movimiento del mouse)
@@ -53,6 +55,7 @@ export const App = () => {
   const [navStack, setNavStack] = useState(['panel']);
   const [ahora, setAhora] = useState(() => new Date());
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const pwa = usePwa(); // app instalable: versión nueva en espera y posibilidad de instalar
 
   const [perfil, setPerfil] = useState(null);
   const [sedes, setSedes] = useState([]);
@@ -307,11 +310,21 @@ export const App = () => {
       );
     }
     if (pantalla === 'error') {
+      // Sin red, la app instalada abre igual (la carcasa está en el equipo), pero no puede mostrar ni guardar nada
       return (
         <div className="pantalla-error">
           <Logo />
-          <h2>No se pudo cargar AuraCare</h2>
-          <p>{errorCarga || 'Error de conexión.'} Verifica tu internet e inténtalo de nuevo. Si el problema continúa, avisa al administrador.</p>
+          {online ? (
+            <>
+              <h2>No se pudo cargar AuraCare</h2>
+              <p>{errorCarga || 'Error de conexión.'} Verifica tu internet e inténtalo de nuevo. Si el problema continúa, avisa al administrador.</p>
+            </>
+          ) : (
+            <>
+              <h2>Sin conexión a internet</h2>
+              <p>AuraCare necesita internet para mostrar y guardar información. Vuelve a intentarlo cuando tengas conexión.</p>
+            </>
+          )}
           <button className="btn btn-primary" onClick={() => window.location.reload()}>Reintentar</button>
         </div>
       );
@@ -326,6 +339,8 @@ export const App = () => {
     if (pantalla === 'login') {
       return (
         <>
+          {!online && <div className="aviso-global offline fijo no-print" role="alert">Sin conexión a internet. AuraCare necesita internet para ingresar.</div>}
+          {online && pwa.hayVersion && <AvisoVersion fijo onActualizar={actualizarApp} />}
           <Login onLogin={login} onSolicitarCuenta={solicitarCuenta} abrirTerminos={() => setShowLegal(true)} />
           {showCookie && <CookieBanner
             onAceptar={() => { try { localStorage.setItem('auracare_cookie_consent', 'necessary'); } catch { /* */ } setShowCookie(false); }} />}
@@ -398,6 +413,7 @@ export const App = () => {
         <main className="main">
           {!online && <div className="aviso-global offline no-print" role="alert">Sin conexión a internet: los cambios NO se guardarán hasta que vuelva la conexión.</div>}
           {!sede.activa && <div className="aviso-global offline no-print" role="alert">La sede {sede.nombre} está suspendida. Reactívala en Configuración para volver a operar.</div>}
+          {pwa.hayVersion && <AvisoVersion onActualizar={actualizarApp} />}
           {fueraJornada && <div className="aviso-global jornada no-print">Estás fuera de tu jornada autorizada ({perfil.jornadaPermitida === 'dia' ? 'Día' : 'Noche'}). Tus registros quedan en {jornada === 'dia' ? 'Centro Día' : 'Centro Noche'}.</div>}
 
           <div className="topbar no-print">
@@ -453,7 +469,9 @@ export const App = () => {
           {vista === 'auditoria' && <Auditoria nombresPorId={nombresPorId} sedes={sedes} onCargar={api.cargarAuditoria} />}
 
           {vista === 'perfil' && <PerfilUsuario usuario={perfil} rol={rol} sede={sedes.find((s) => s.id === perfil.sedeId)} onLogout={pedirSalida}
-            onActualizarNombre={acciones.actualizarNombre} onCambiarPassword={api.cambiarPassword} />}
+            onActualizarNombre={acciones.actualizarNombre} onCambiarPassword={api.cambiarPassword}>
+            <InstalarApp puedeInstalar={pwa.puedeInstalar} ios={pwa.ios} onInstalar={instalarApp} />
+          </PerfilUsuario>}
         </main>
 
         <nav className="tabbar no-print" aria-label="Navegación principal (celular)">
@@ -475,6 +493,8 @@ export const App = () => {
                 <button key={id} autoFocus={id === enMas[0][0]} aria-current={esActivo(id) ? 'page' : undefined} onClick={() => ir(id)}><Icono n={id} />{etiqueta}</button>
               ))}
               <button autoFocus={!enMas.length} aria-current={vista === 'perfil' ? 'page' : undefined} onClick={() => { setMasAbierto(false); navegarA('perfil'); }}><Icono n="perfil" />Mi perfil</button>
+              {/* Android: abre la instalación del navegador. iPhone: lleva a los pasos de Safari, en Mi perfil. */}
+              {(pwa.puedeInstalar || pwa.ios) && <button onClick={() => { setMasAbierto(false); if (pwa.puedeInstalar) instalarApp(); else navegarA('perfil'); }}><IconoInstalar />Instalar AuraCare</button>}
               <button onClick={() => { setMasAbierto(false); pedirSalida(); }} style={{ color: 'var(--alerta-t)' }}><Icono n="salir" />Cerrar sesión</button>
               <div className="version-hoja">AuraCare {VERSION} · compilación {COMPILACION}</div>
             </div>

@@ -1,0 +1,18 @@
+{
+  "id": "./index.html",
+  "name": "AuraCare",
+  "short_name": "AuraCare",
+  "description": "Registro de cuidado para centros de protección de persona mayor.",
+  "lang": "es-CO",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#1F4BE8",
+  "background_color": "#FFFFFF",
+  "icons": [
+    { "src": "../icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

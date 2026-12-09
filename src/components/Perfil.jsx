@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { useApp, useAccion } from './ui.jsx';
 import { errorPassword } from './Login.jsx';
 
-export const PerfilUsuario = ({ usuario, rol, sede, onLogout, onActualizarNombre, onCambiarPassword }) => {
+// children: paneles extra al final de la columna (hoy, "Instalar AuraCare")
+export const PerfilUsuario = ({ usuario, rol, sede, onLogout, onActualizarNombre, onCambiarPassword, children }) => {
   const { avisar } = useApp();
   const [nombre, setNombre] = useState(usuario.nombre);
   const [p1, setP1] = useState('');
@@ -69,6 +70,7 @@ export const PerfilUsuario = ({ usuario, rol, sede, onLogout, onActualizarNombre
           </div>
         </div>
       </div>
+      {children}
     </div>
   );
 };

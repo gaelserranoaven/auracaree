@@ -17,6 +17,7 @@ import { AdminUsuarios } from '../src/components/AdminUsuarios.jsx';
 import { PerfilUsuario } from '../src/components/Perfil.jsx';
 import { CookieBanner, ModalLegal } from '../src/components/Legal.jsx';
 import { CambioClave } from '../src/components/CambioClave.jsx';
+import { AvisoVersion, InstalarApp } from '../src/components/Pwa.jsx';
 
 const hoy = '2026-09-26';
 const ctx = { hoy, jornada: 'dia', rangos: RANGOS_DEFAULT, avisar: () => {} };
@@ -71,6 +72,9 @@ const pantallas = {
   cambioClave: <CambioClave nombre="Diana" onCambiar={noop} onSalir={noop} />,
   configSuspendida: <Config sedes={[{ ...sede, activa: true }, { id: 's2', nombre: 'Sede Samper', cupos: 20, activa: false, motivoSuspension: 'Fin del contrato' }]} sede={sede} config={cfg} residentes={res} puedeConfig esSuper onToggle={noop} onCrearSede={noop} onActualizarSede={noop} onGuardarRango={noop} onSuspenderSede={noop} onReactivarSede={noop} />,
   perfil: <PerfilUsuario usuario={usuario} rol={{ nombre: 'SuperAdmin' }} sede={sede} onLogout={noop} onActualizarNombre={noop} onCambiarPassword={noop} />,
+  perfilInstalable: <PerfilUsuario usuario={usuario} rol={{ nombre: 'SuperAdmin' }} sede={sede} onLogout={noop} onActualizarNombre={noop} onCambiarPassword={noop}><InstalarApp puedeInstalar ios={false} onInstalar={noop} /></PerfilUsuario>,
+  instalarIOS: <InstalarApp puedeInstalar={false} ios onInstalar={noop} />,
+  avisoVersion: <AvisoVersion onActualizar={noop} />,
 };
 
 export const renderizar = () => Object.fromEntries(Object.entries(pantallas).map(([k, el]) => [k, renderToString(<Ctx.Provider value={ctx}>{el}</Ctx.Provider>)]));
