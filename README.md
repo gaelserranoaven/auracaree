@@ -20,7 +20,7 @@ npm install
 npm run build          # genera src/dist (se versiona: GitHub Pages sirve estáticos)
 npx http-server -p 8000   # o cualquier servidor estático
 # abrir http://localhost:8000/src/
-npm test               # 58 pruebas (reglas clínicas, sesión, consultas, render de pantallas, indexación, enlaces, fuentes, textos legales, sitio publicado)
+npm test               # 69 pruebas (reglas clínicas, sesión, consultas, render de pantallas, indexación, enlaces, fuentes, textos legales, solicitud de acceso, sitio publicado)
 npm run dev            # build en modo watch
 npm run build -- --analizar  # build + peso del bundle por paquete
 npm run sitio          # arma _site/ con lo que publica GitHub Pages (lista permitida)

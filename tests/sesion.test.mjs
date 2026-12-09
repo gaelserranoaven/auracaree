@@ -49,6 +49,6 @@ test('App.jsx revisa la inactividad al abrir, antes de cargar datos, y guarda la
   const arranque = app.slice(app.indexOf('const s = await api.sesionActual();'));
   assert.ok(arranque.indexOf('inactividadVencida(leerActividad())') > 0, 'falta la revisión al abrir');
   assert.ok(arranque.indexOf('inactividadVencida(leerActividad())') < arranque.indexOf('iniciarApp(s.user.id)'), 'la revisión debe ir antes de iniciarApp');
-  assert.match(app, /api\.iniciarSesion\(email, password\);\s*marcarActividad\(\);/);
+  assert.match(app, /api\.iniciarSesion\(email, password(, captchaToken)?\);\s*marcarActividad\(\);/);
   assert.match(app, /api\.cerrarSesion\(\); \} catch \{[^}]*\}\s*borrarActividad\(\);/);
 });

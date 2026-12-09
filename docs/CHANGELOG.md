@@ -2,6 +2,32 @@
 
 ## [Sin publicar]
 
+### Pre-lanzamiento, Fase E: "Solicitar acceso" con antispam y confirmación
+- **Pantalla "Solicitud recibida"**. Antes, al enviar la solicitud, aparecía un aviso que se iba solo y el formulario volvía a "Iniciar sesión", sin explicar qué seguía. Ahora una pantalla dice:
+  - que todavía no hay acceso a nada;
+  - que hay que confirmar el correo, si Supabase lo pide;
+  - que un administrador del centro revisa la solicitud y asigna sede, jornada y rol;
+  - que después se ingresa con la contraseña recién creada;
+  - qué hacer si el correo ya tenía cuenta (Supabase no lo revela, para no exponer quién tiene cuenta).
+  No promete plazos. El título recibe el foco y la región se anuncia (`role="status"`).
+- **Antispam en el navegador**, con la decisión en `revisarEnvio` (`src/lib/util.js`). Es una defensa débil, que complementa a la de Supabase:
+  - **Campo trampa** fuera de la vista, del teclado (`tabindex=-1`), del lector de pantalla y del autocompletado. Si llega lleno, se muestra "Solicitud recibida" sin llamar a Supabase.
+  - **Tiempo mínimo** de 3 segundos desde que se abre el formulario. Si se envía antes, se pide reintentar y no se finge éxito, porque puede ser una persona con autocompletado.
+- **CAPTCHA preparado y apagado** (`src/lib/captcha.js`, componente `Captcha.jsx`), para Cloudflare Turnstile o hCaptcha.
+  - Con el proveedor en `null` no se pinta nada, no se carga ningún script de terceros y el CSP no cambia.
+  - Al activarlo, la casilla aparece en *Iniciar sesión* y en *Solicitar acceso*, porque Supabase exige el token en los dos.
+  - El token se pide de nuevo tras cada intento fallido.
+  - Los errores de CAPTCHA de Supabase se explican en español.
+  - Los pasos de activación, en orden seguro (primero la app, después Supabase), están en `docs/OPERACION.md`.
+- **`supabase/scripts/pendientes_antiguos.sql`** (propuesta, no ejecutada). Lista las cuentas `pendiente` antiguas sin ningún rastro en la plataforma; la antigüedad es un parámetro. El borrado va comentado y opera sobre `auth.users`.
+- **Pruebas** (58 → 69): `tests/solicitud.test.mjs` y nuevas pantallas en el humo. Cubren:
+  - las dos señales antispam y que solo la trampa finge éxito;
+  - el campo trampa fuera del teclado y del autocompletado;
+  - la pantalla de confirmación, en sus dos variantes y sin plazos;
+  - que el CSP no abre orígenes de CAPTCHA mientras está apagado, y que al activarlo los permite y la política de privacidad nombra al proveedor;
+  - que el token llega a `signInWithPassword` y `signUp`;
+  - que el SQL no tiene ningún `DELETE` sin comentar.
+
 ### Pre-lanzamiento, Fase D: privacidad y términos públicos
 - **`privacidad.html` y `terminos.html`**: páginas estáticas públicas (sin JavaScript, mismo diseño y CSP de la landing, indexables y en `sitemap.xml`), con el aviso visible "Borrador, pendiente de revisión jurídica". Antes, el único texto legal era un modal dentro de la app y el pie de la landing decía que los términos estaban "dentro de la aplicación".
   - La **política** identifica al responsable (Gael, persona natural, mientras se constituye la empresa; correo y teléfono tocables), explica los dos papeles (el centro es Responsable de lo que se registra en la plataforma y AuraCare es Encargado; AuraCare es Responsable del sitio y de los contactos comerciales) y describe qué datos se tratan y para qué, la autorización y los datos de salud, los derechos del titular, el procedimiento y los plazos de consultas (10 días hábiles + 5) y reclamos (15 + 8) de los artículos 14 y 15 de la Ley 1581, los proveedores (Supabase, GitHub Pages, WhatsApp), el almacenamiento en EE. UU., la seguridad, la conservación (incluido por qué las notas no se borran) y lo que la app guarda en el navegador, clave por clave.

@@ -167,17 +167,14 @@ export const App = () => {
   }, [hoy, pantalla, refrescar]);
 
   /* ---------- Sesión ---------- */
-  const login = async (email, password) => {
-    const user = await api.iniciarSesion(email, password);
+  const login = async (email, password, captchaToken) => {
+    const user = await api.iniciarSesion(email, password, captchaToken);
     marcarActividad();
     try { await iniciarApp(user.id); }
     catch (e) { if (e instanceof ErrorCuenta) throw e; await api.cerrarSesion(); throw e; }
   };
-  const solicitarCuenta = async (datos) => {
-    const { requiereConfirmarCorreo } = await api.registrarse(datos);
-    avisar(requiereConfirmarCorreo ? 'Solicitud enviada. Confirma tu correo y espera la aprobación.' : 'Solicitud enviada. Pendiente de aprobación.');
-    return true;
-  };
+  // Lo que pasó lo explica la pantalla "Solicitud recibida" de Login.jsx (no un aviso que se va solo)
+  const solicitarCuenta = (datos) => api.registrarse(datos);
   // conservarBorrador: solo en el cierre por inactividad, para no perder una nota clínica a medias (vuelve al mismo usuario al entrar)
   const logout = useCallback(async (mensaje, conservarBorrador = false) => {
     try { await api.cerrarSesion(); } catch { /* ya cerrada */ }

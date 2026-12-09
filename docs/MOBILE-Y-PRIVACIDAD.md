@@ -215,6 +215,9 @@ Esta fase depende de la sección 5 y de los datos de Gael.
 
 **Terminado cuando:** el flujo funciona de extremo a extremo en un entorno de prueba, el CAPTCHA es opcional por configuración hasta que Gael lo active, y las pruebas de render cubren la pantalla nueva.
 
+**Estado (2026-12-08): hecho en código.** Se hicieron los puntos 1 a 5. El CAPTCHA está apagado y sirve para Turnstile o hCaptcha; la guía de activación está en `docs/OPERACION.md`. Las pruebas de render cubren la pantalla nueva.
+**Falta:** la prueba de extremo a extremo en un proyecto Supabase de pruebas (no en el del piloto), elegir el proveedor y ajustar los límites de intentos.
+
 ### Fase F — Operación y guías externas · M
 
 Claude Code redacta guías paso a paso en `docs/OPERACION.md`. Gael ejecuta lo externo.
@@ -403,7 +406,7 @@ Manual: iPhone con Safari y Android con Chrome; vista previa al compartir en Wha
 **Acciones externas.**
 - [ ] Pages → Source → GitHub Actions (Fase A).
 - [ ] Pages → confirmar "Enforce HTTPS".
-- [ ] Supabase: plan Pro, CAPTCHA y límites de intentos, protección de contraseñas filtradas, MFA.
+- [ ] Supabase: plan Pro, CAPTCHA y límites de intentos, protección de contraseñas filtradas, MFA. **CAPTCHA: primero se publica la app con el proveedor, después se enciende en Supabase** (`docs/OPERACION.md`).
 - [ ] Alta en Search Console y envío del sitemap.
 - [ ] Monitor de disponibilidad con alertas.
 - [ ] Ejecutar los scripts SQL que Claude Code prepare, tras respaldo y confirmación de la Fundación.

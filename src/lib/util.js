@@ -40,6 +40,7 @@ export const mensajeError = (error) => {
   if (/row-level security|permission denied|42501/i.test(m) && !/inmutable|SuperAdmin/i.test(m)) return 'No tienes permiso para realizar esta acción.';
   if (/duplicate key|23505/i.test(m)) return 'Ya existe un registro con esos datos.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión con el servidor. Los cambios NO se guardaron.';
+  if (/captcha/i.test(m)) return 'No se pudo comprobar la verificación. Márcala de nuevo y vuelve a intentarlo.';
   if (/JWT expired|invalid.*token/i.test(m)) return 'Tu sesión expiró. Inicia sesión de nuevo.';
   return m;
 };
@@ -52,3 +53,15 @@ export const limpiar = (s, max = 200) => String(s ?? '').replace(/\s+/g, ' ').tr
 // Correo con forma válida: algo@dominio.tld, sin espacios ni una segunda arroba.
 // Es el mismo patrón de la Edge Function crear-usuario: si cambias uno, cambia el otro.
 export const correoValido = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s ?? '').trim());
+
+// Antispam de "Solicitar acceso" en el cliente. Es una defensa débil (un bot que ejecute JS la salta);
+// la de verdad es el CAPTCHA y los límites de Supabase Auth. Las dos señales fallan distinto a propósito:
+// - 'trampa': se llenó el campo oculto. Una persona no lo ve, así que se finge éxito sin llamar a Supabase.
+// - 'rapido': se envió antes de ENVIO_MINIMO_MS desde que se abrió el formulario. Puede ser una persona con
+//   autocompletado, así que nunca se finge éxito: se le pide reintentar.
+export const ENVIO_MINIMO_MS = 3000;
+export const revisarEnvio = ({ trampa, abiertoEn, ahora = Date.now() }) => {
+  if (String(trampa ?? '').trim()) return 'trampa';
+  if (!Number.isFinite(abiertoEn) || ahora - abiertoEn < ENVIO_MINIMO_MS) return 'rapido';
+  return null;
+};

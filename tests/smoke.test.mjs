@@ -107,3 +107,26 @@ test('sedes: no se eliminan, se suspenden y se pueden reactivar', () => {
   assert.match(html.configSuspendida, /Suspender/);
   assert.doesNotMatch(html.configSuspendida, /Eliminar/);
 });
+
+test('solicitar acceso: campo trampa fuera del teclado y del lector, sin CAPTCHA mientras esté apagado', () => {
+  assert.match(html.solicitud, /<div class="campo-trampa" aria-hidden="true">/);
+  const trampa = html.solicitud.match(/<input id="reg-referencia"[^>]*>/)?.[0] || '';
+  assert.match(trampa, /tabindex="-1"/i);
+  assert.match(trampa, /autocomplete="off"/i);
+  assert.doesNotMatch(html.solicitud, /class="field captcha"/);
+  assert.doesNotMatch(html.login, /class="field captcha"/);
+  assert.match(html.solicitud, /Enviar solicitud/);
+});
+
+test('solicitud recibida: explica qué sigue, quién aprueba y no promete plazos', () => {
+  for (const h of [html.solicitudRecibida, html.solicitudRecibidaSinCorreo]) {
+    assert.match(h, /role="status"/);
+    assert.match(h, /<h1[^>]*tabindex="-1"[^>]*>Solicitud recibida<\/h1>/i);
+    assert.match(h, /Todavía no tienes acceso/);
+    assert.match(h, /administrador de tu centro/);
+    assert.match(h, /Volver a iniciar sesión/);
+    assert.doesNotMatch(h, /\b\d+\s*(horas?|días?|minutos?)\b|hábiles|en breve|pronto/i, 'sin plazos inventados');
+  }
+  assert.match(html.solicitudRecibida, /Confirma tu correo/);
+  assert.doesNotMatch(html.solicitudRecibidaSinCorreo, /Confirma tu correo/);
+});

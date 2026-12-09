@@ -2,7 +2,7 @@
 import { renderToString } from 'react-dom/server';
 import { Ctx } from '../src/components/ui.jsx';
 import { RANGOS_DEFAULT } from '../src/lib/clinico.js';
-import { Login } from '../src/components/Login.jsx';
+import { Login, SolicitudRecibida } from '../src/components/Login.jsx';
 import { Dashboard } from '../src/components/Dashboard.jsx';
 import { Residentes, NuevoResidente, EditarResidente, EgresoResidente, Importador } from '../src/components/Residentes.jsx';
 import { Ficha } from '../src/components/Ficha.jsx';
@@ -43,6 +43,9 @@ const cfg = { glu: true, dolor: true };
 
 const pantallas = {
   login: <Login onLogin={noop} onSolicitarCuenta={noop} abrirTerminos={noop} />,
+  solicitud: <Login onLogin={noop} onSolicitarCuenta={noop} abrirTerminos={noop} tabInicial="solicitud" />,
+  solicitudRecibida: <SolicitudRecibida requiereConfirmarCorreo volver={noop} />,
+  solicitudRecibidaSinCorreo: <SolicitudRecibida requiereConfirmarCorreo={false} volver={noop} />,
   cookie: <CookieBanner onAceptar={noop} />,
   legal: <ModalLegal cerrar={noop} />,
   dashboard: <Dashboard sede={sede} residentes={res} notas={notas} alertas={alertas} asistencias={asistencias} turnos={turnos} onAtender={noop} puedeAtender irFicha={noop} />,

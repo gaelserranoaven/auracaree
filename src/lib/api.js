@@ -42,8 +42,11 @@ const restarDias = (iso, n) => {
 };
 
 /* ============ Sesión ============ */
-export async function iniciarSesion(email, password) {
-  const { data, error } = await db.auth.signInWithPassword({ email: limpiar(email, 254).toLowerCase(), password });
+// captchaToken solo existe con el CAPTCHA activo (src/lib/captcha.js); si Supabase no lo exige, lo ignora.
+const conCaptcha = (captchaToken, opciones = {}) => (captchaToken ? { ...opciones, captchaToken } : opciones);
+
+export async function iniciarSesion(email, password, captchaToken) {
+  const { data, error } = await db.auth.signInWithPassword({ email: limpiar(email, 254).toLowerCase(), password, options: conCaptcha(captchaToken) });
   if (error) {
     if (/Invalid login credentials/i.test(error.message)) throw new Error('Correo o contraseña incorrectos.');
     if (/Email not confirmed/i.test(error.message)) throw new Error('Debes confirmar tu correo antes de ingresar (revisa tu bandeja).');
@@ -52,9 +55,9 @@ export async function iniciarSesion(email, password) {
   return data.user;
 }
 
-export async function registrarse({ nombre, email, password }) {
+export async function registrarse({ nombre, email, password, captchaToken }) {
   const { data, error } = await db.auth.signUp({
-    email: limpiar(email, 254).toLowerCase(), password, options: { data: { nombre: limpiar(nombre, 80) } },
+    email: limpiar(email, 254).toLowerCase(), password, options: conCaptcha(captchaToken, { data: { nombre: limpiar(nombre, 80) } }),
   });
   if (error) throw new Error(mensajeError(error));
   if (data.session) await db.auth.signOut(); // cuenta pendiente: no debe quedar con sesión abierta

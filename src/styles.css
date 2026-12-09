@@ -480,6 +480,14 @@
 .avatar{width:38px;height:38px;border-radius:11px;background:var(--tinta-solido);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Sora';font-weight:700;font-size:14px;flex:none}
 .nota-autor{font-size:12px;color:var(--texto-2)}
 .login-foot{margin-top:14px;text-align:center;font-size:11.5px;color:var(--texto-2)}
+/* Campo trampa de "Solicitar acceso": fuera de pantalla (no display:none, que algunos programas saltan) */
+.campo-trampa{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+.captcha{min-height:65px}
+.captcha-error{color:var(--alerta-t);font-size:12.5px;margin-top:6px}
+.solicitud-recibida h1:focus{outline:none}
+.solicitud-recibida h1:focus-visible{outline:2px solid var(--marca);outline-offset:4px;border-radius:4px}
+.pasos-solicitud{margin:0 0 16px;padding-left:20px;display:grid;gap:10px;font-size:13.5px;color:var(--texto);line-height:1.5}
+.pasos-solicitud b{color:var(--tinta)}
 .spark{display:block;margin-top:6px}
 .cookie-btns{display:flex;gap:10px;flex-wrap:wrap}
 .btn-cargando{opacity:.7;pointer-events:none}
