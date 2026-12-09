@@ -35,8 +35,8 @@ tools/sw-apagado.js  ──"npm run sw:apagar"──▶ src/sw.js que se desinst
 | `tools/sw-plantilla.js` | nuevo | Código del service worker con dos marcadores: `__VERSION__` y `__PRECACHE__` |
 | `src/sw.js` | **generado** por `build.mjs` y versionado en git, como `src/dist` | El service worker que se publica |
 | `tools/sw-apagado.js` | nuevo | Service worker que borra sus cachés, se desregistra y recarga las pestañas |
-| `build.mjs` | cambia | Al terminar, lista `src/dist/**` y genera `src/sw.js` |
-| `src/lib/pwa.js` | nuevo | Registro del SW, aviso de versión nueva, botón Instalar y escape `?sin-sw` |
+| `build.mjs` | cambia | Al terminar, lista `src/dist/**` y genera `src/sw.js`. Define `__SW_ACTIVO__`; con `--sw-apagado` escribe el SW de emergencia |
+| `src/lib/pwa.js` | nuevo | Registro del SW, aviso de versión nueva, botón Instalar y escapes `?sin-sw` / `?con-sw` |
 | `src/index.html` | cambia | `<link rel="manifest">`, `theme-color` y meta de iOS |
 | `src/App.jsx` / menú Más | cambia | Botón "Instalar AuraCare", instrucciones para iPhone y aviso "Nueva versión" |
 | `privacidad.html` | cambia | La tabla "Lo que se guarda en tu navegador" suma la caché de la app |
@@ -71,7 +71,7 @@ tools/sw-apagado.js  ──"npm run sw:apagar"──▶ src/sw.js que se desinst
   - `../icons/icon-192.png`, `../icons/favicon.svg` y `../icons/favicon-32.png`;
   - `./manifest.webmanifest`.
   Nunca se escribe a mano.
-- **`install`:** precarga la lista. Si un archivo falla, la instalación falla entera y el SW anterior sigue: no queda a medias.
+- **`install`:** precarga la lista **pidiendo cada archivo con `cache: 'reload'`**. Pages sirve con `max-age=600`, y sin eso el navegador podría entregar desde su caché HTTP el `index.html` anterior, que apunta a un `app.js?v=` que no está en la caché nueva: sin red, la app quedaría en blanco. Si un archivo falla, la instalación falla entera y el SW anterior sigue: no queda a medias.
 - **`activate`:** borra las cachés `auracare-carcasa-*` de versiones anteriores y toma el control (`clients.claim()`).
 - **Sin `skipWaiting()` automático.** La versión nueva espera hasta que la persona pulse "Actualizar" (sección 5). Activar en caliente mezclaría el `app.js` viejo con *chunks* nuevos.
 - **Registro:**
@@ -83,7 +83,7 @@ tools/sw-apagado.js  ──"npm run sw:apagar"──▶ src/sw.js que se desinst
 
 1. Se publica una versión. El SW nuevo se instala en segundo plano y queda **esperando**.
 2. La app muestra un aviso discreto: "Hay una versión nueva de AuraCare. [Actualizar]". Usa la franja de avisos globales que ya existe, y no es un modal.
-3. Al pulsar, la app envía `SKIP_WAITING` al SW nuevo. Con `controllerchange`, recarga una sola vez (con una bandera contra bucles).
+3. Al pulsar, la app marca "la persona pidió actualizar" y envía `SKIP_WAITING` al SW nuevo. Con `controllerchange`, recarga una sola vez, **solo si existe esa marca**. `clients.claim()` también dispara `controllerchange` la primera vez que se instala el SW; sin la marca, recargaría a alguien a mitad de una nota.
 4. El borrador de la nota (`auracare_borrador_*` en `sessionStorage`) sobrevive a la recarga, como hoy con el cierre por inactividad. **Comprobarlo en la prueba manual.**
 5. Si nadie pulsa, la versión nueva se activa cuando se cierran todas las pestañas o ventanas de la app.
 
@@ -91,13 +91,19 @@ tools/sw-apagado.js  ──"npm run sw:apagar"──▶ src/sw.js que se desinst
 
 Un service worker defectuoso **queda instalado en los equipos del personal** y no se arregla solo borrando el archivo del servidor. Por eso hay dos salidas, que se prueban antes de publicar:
 
-- **Para todos:** `npm run sw:apagar` reemplaza `src/sw.js` por `tools/sw-apagado.js`. Ese SW, al instalarse:
-  1. borra todas las cachés `auracare-*`;
-  2. hace `registration.unregister()`;
-  3. recarga las pestañas abiertas.
+- **Para todos:** `npm run sw:apagar` compila la app en "modo apagado". Hace dos cosas, y las dos son necesarias:
+  1. **`src/sw.js` pasa a ser `tools/sw-apagado.js`.** Ese SW:
+     - hace `skipWaiting()` al instalarse, para no quedar en espera detrás del SW defectuoso;
+     - al activarse, borra las cachés `auracare-*` y hace `registration.unregister()`;
+     - recarga las pestañas abiertas **solo si borró alguna caché**, para que no haya bucles.
+  2. **La app se compila con `__SW_ACTIVO__ = false`.** Así `pwa.js` no registra ningún SW, y si encuentra uno lo desregistra. Sin esto, cada carga volvería a registrar `./sw.js`.
 
-  Se publica como cualquier cambio. Los equipos lo reciben la próxima vez que abran la app, porque el navegador revisa `sw.js` sin caché.
-- **Para un equipo:** abrir `src/index.html?sin-sw`. La app desregistra el SW, borra las cachés `auracare-*` y recarga sin el parámetro. Sirve para soporte por teléfono.
+  El workflow de Pages corre `npm test` antes de publicar, así que **las pruebas aceptan los dos estados válidos**:
+  - SW normal, con su versión y su lista exacta, y la app con `__SW_ACTIVO__` en verdadero;
+  - SW apagado, con la app con `__SW_ACTIVO__` en falso.
+
+  Una mezcla de los dos hace fallar las pruebas. Se vuelve al estado normal con `npm run build`. Los equipos reciben el apagado la próxima vez que abran la app, porque el navegador revisa `sw.js` sin caché.
+- **Para un equipo:** abrir `src/index.html?sin-sw`. La app guarda `auracare_sin_sw` en `localStorage`, desregistra el SW, borra las cachés `auracare-*` y recarga sin el parámetro. Mientras exista esa clave, la app no vuelve a registrar el SW; se revierte con `?con-sw`. Sin la clave, la siguiente carga reinstalaría el mismo SW. La clave entra al inventario de `privacidad.html`. Sirve para soporte por teléfono.
 
 ## 7. Privacidad y seguridad (invariantes que vigilan las pruebas)
 
