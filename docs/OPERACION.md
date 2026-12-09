@@ -183,7 +183,7 @@ Si nada de lo anterior sirve en un equipo:
 - **Chrome o Edge (computador):** abrir AuraCare instalada → menú **⋮** de la ventana → *Desinstalar AuraCare*. En Chrome 158 la ventana también mostró un botón **Desinstalar** junto a ese menú. El diálogo "¿Desinstalar la app?" trae la casilla **"Quitar los datos de esta app de Chrome"**, que viene **desmarcada**.
 - **Con la casilla marcada:** no queda nada en el equipo (ni la sesión).
 - **Sin la casilla:** se quita el ícono, pero el navegador conserva lo guardado por el sitio: el service worker, los archivos **y la sesión abierta**. Quien abra la dirección de AuraCare en ese navegador entra con esa sesión mientras no pasen los 20 minutos de inactividad.
-- Las dos formas se comprobaron el 2026-12-09 con una instalación real en Chrome 158. En Edge el texto de la casilla puede ser otro: no se probó.
+- Las dos formas se comprobaron el 2026-12-09 con una instalación real en Chrome 158, usando el botón **Desinstalar** de la ventana. La ruta por el menú **⋮** no se probó. En Edge el texto de la casilla puede ser otro: tampoco se probó.
 - **Regla para equipos compartidos:** cerrar sesión antes de desinstalar, y marcar la casilla.
 - **Android:** mantener pulsado el ícono → *Desinstalar*. **iPhone:** mantener pulsado el ícono → *Eliminar app*.
 

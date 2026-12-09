@@ -6,14 +6,19 @@ Este informe responde a la sección 12 de `docs/fase-h-pwa-arquitectura.md`: una
 
 ## Resumen
 
-- **40 de 43 criterios pasan completos**, en Chrome 158 y Edge 158.
+- De 43 criterios: **32 pasan completos**, **8 pasan con una salvedad** (una parte de la condición no se pudo ejecutar aquí) y **3 no se cumplen o quedan a medias**. Corrido en Chrome 158 y Edge 158.
 - **La puerta principal (desinstalación y recuperación) pasa**, salvo las capturas de pantalla pendientes de 1.7. Incluye el peor caso: con un service worker dañado que dejaba la app en blanco, el equipo se recuperó solo al volver a abrir la app.
 - **1 criterio no se cumple:** `app.js` creció 6,1 KB y el tope era 5 KB (5.4).
-- **2 criterios quedan sin verificar del todo:**
+- **2 criterios quedan sin verificar:**
   - las capturas de pantalla de "borrar los datos del sitio" para la guía de soporte (1.7);
   - un navegador sin service worker, porque Firefox no está instalado (9.4).
 - **Instalar y desinstalar con el diálogo real de Chrome sí se probó** (1.1, 1.2 y 2.4), en un perfil desechable. En Edge no.
-- Algunos criterios que pasan tienen una salvedad anotada en su fila: 2.2 usó una sesión inventada, 2.4 no pasó por el botón de la app, 7.1 a 7.3 se probaron en una pestaña y no en la ventana de la app instalada, y 8.1 no se probó con un lector de pantalla real.
+- **Las 8 salvedades.** Según la regla de la sección 12, lo no verificado cuenta como "no pasa"; aquí va aparte para que se vea qué falta exactamente:
+  - 2.2 usó una sesión inventada, sin ingresar con una contraseña real;
+  - 2.4 abrió el diálogo real de Chrome, pero no desde el botón de la app;
+  - 7.1 a 7.3 se probaron en una pestaña, no en la ventana de la app instalada;
+  - 8.1 no se probó con un lector de pantalla real;
+  - 9.1 y 9.2 arrastran las anteriores, y en Edge no se probó la instalación real.
 
 ## Cómo se probó
 
@@ -21,7 +26,7 @@ Este informe responde a la sección 12 de `docs/fase-h-pwa-arquitectura.md`: una
 - **No se tocó la base del piloto.** El navegador no puede resolver `*.supabase.co` y las respuestas de la base son inventadas. No se usaron contraseñas. El banco anota cualquier intento de escritura: hubo cero.
 - Corrida final: 36 pasan, 0 no pasan y 1 manual, en cada navegador. Las capturas y los resultados están en `_evidencia/fase-h/chrome/` y `_evidencia/fase-h/edge/` (carpeta local, fuera de git; se regenera con `--salida`).
 - `npm run build && npm test`: 92 de 92, sin pruebas omitidas, en los dos estados (normal y `npm run sw:apagar`).
-- **Instalación real en Chrome 158**, con ventana visible y un perfil desechable: el diálogo propio de Chrome se manejó con la API de accesibilidad de Windows. Se instaló dos veces y se desinstaló de las dos formas. Al terminar no quedó ningún acceso directo ni entrada de programa en el equipo.
+- **Instalación real en Chrome 158**, con ventana visible y un perfil desechable: el diálogo propio de Chrome se manejó con la API de accesibilidad de Windows. Se instaló dos veces y se desinstaló de las dos formas, con el botón "Desinstalar" de la ventana de la app (la ruta por el menú ⋮ no se ejercitó). Al terminar no quedó ningún acceso directo ni entrada de programa en el equipo. Lo observado, paso a paso, está en `_evidencia/fase-h/instalacion-real-chrome.txt`.
 - Después de la primera corrida se ajustó el service worker (ver `docs/CHANGELOG.md`) y **se repitieron todas las puertas**, no solo las afectadas.
 
 ## Puerta 1 (principal): desinstalación y recuperación
@@ -41,9 +46,9 @@ Este informe responde a la sección 12 de `docs/fase-h-pwa-arquitectura.md`: una
 | # | Resultado | Evidencia |
 |---|---|---|
 | 2.1 | Pasa | 92 de 92, 0 omitidas |
-| 2.2 | Pasa | Con y sin service worker: abre con sesión y recorre los 11 módulos sin errores en la consola. La sesión es inventada: **no se probó el ingreso con una contraseña real** |
+| 2.2 | Pasa con salvedad | Con y sin service worker: abre con sesión y recorre los 11 módulos sin errores en la consola. La sesión es inventada: **no se probó el ingreso con una contraseña real** |
 | 2.3 | Pasa | 0 errores de instalabilidad y 0 errores del manifest, según DevTools |
-| 2.4 | Pasa | Instalación real en Chrome: el diálogo "Instalar la app" muestra AuraCare, se instala, crea el acceso directo en el menú Inicio y la app abre en ventana propia (`display-mode: standalone`). El diálogo se abrió con el aviso real de Chrome, pedido directamente; el botón de Mi perfil se probó aparte, con el aviso simulado. No se revisó el ícono a la vista |
+| 2.4 | Pasa con salvedad | Instalación real en Chrome: el diálogo "Instalar la app" muestra AuraCare, se instala, crea el acceso directo en el menú Inicio y la app abre en ventana propia (`display-mode: standalone`). El diálogo se abrió con el aviso real de Chrome, pedido directamente; el botón de Mi perfil se probó aparte, con el aviso simulado. No se revisó el ícono a la vista |
 | 2.5 | Pasa | La landing, `privacidad.html`, `terminos.html` y la 404 quedan libres del service worker |
 
 ## Puerta 3: conexión
@@ -73,7 +78,7 @@ Este informe responde a la sección 12 de `docs/fase-h-pwa-arquitectura.md`: una
 
 | # | Resultado | Evidencia |
 |---|---|---|
-| 5.1 | Pasa | Lighthouse 13.6.0 móvil, mediana de 3. De noche, como la línea base: 96 frente a 97. Hoy de día, con la versión final: 100, 100 y 100. Accesibilidad 100 en todas. Las dos mediciones no son comparables entre sí, porque el tema de día y el de noche pintan distinto |
+| 5.1 | Pasa | Lighthouse 13.6.0 móvil, 3 corridas por medición. Antes de la fase: 100, 97 y 97 (mediana 97). Con la fase, anoche: 100, 96 y 96 (mediana 96). Con la versión final, hoy: 100, 100 y 100. Accesibilidad 100 en todas. El pintado principal salta entre unos 0,76 s y unos 2,6 s de una corrida a otra, y de ahí sale la diferencia de puntaje; **la causa de ese salto no está establecida** |
 | 5.2 | Pasa | Chrome: primer pintado 252 ms en la primera visita y 48 ms en la segunda. Edge: 220 ms y 60 ms. En la segunda visita, 0 KB por red |
 | 5.3 | Pasa | 17 archivos, 881,5 KB (tabla abajo). Todo archivo fijo lo nombra la página o el manifest. **El criterio automático cambió:** antes exigía ver cada archivo pasar por el service worker, pero el favicon y los íconos los pide el navegador por su cuenta |
 | 5.4 | **No pasa** | `app.js` pasó de 586.663 a 592.880 bytes: **+6,1 KB** (+2,2 KB comprimido). El tope era 5 KB |
@@ -105,15 +110,15 @@ Probado en una pestaña del navegador, no en la ventana de la app instalada. En 
 
 | # | Resultado | Evidencia |
 |---|---|---|
-| 7.1 | Pasa | Con la última actividad hace 21 minutos: vuelve al ingreso y borra la sesión |
-| 7.2 | Pasa | Sin red y con la sesión vencida: pantalla de ingreso, sin datos de nadie, con el aviso "AuraCare necesita internet para ingresar" |
-| 7.3 | Pasa | Cerrar sesión vuelve al ingreso; al reabrir sigue pidiendo ingresar |
+| 7.1 | Pasa con salvedad | Con la última actividad hace 21 minutos: vuelve al ingreso y borra la sesión |
+| 7.2 | Pasa con salvedad | Sin red y con la sesión vencida: pantalla de ingreso, sin datos de nadie, con el aviso "AuraCare necesita internet para ingresar" |
+| 7.3 | Pasa con salvedad | Cerrar sesión vuelve al ingreso; al reabrir sigue pidiendo ingresar |
 
 ## Puerta 8: accesibilidad
 
 | # | Resultado | Evidencia |
 |---|---|---|
-| 8.1 | Pasa | Botón nativo, foco visible con teclado (contorno de 3 px) y `role="status"`. **No se probó con un lector de pantalla real** |
+| 8.1 | Pasa con salvedad | Botón nativo, foco visible con teclado (contorno de 3 px) y `role="status"`. **No se probó con un lector de pantalla real** |
 | 8.2 | Pasa | De día: texto 5,56:1 y botón 6,5:1. De noche: texto 6,51:1 y botón 4,88:1 |
 | 8.3 | Pasa | Actualizar 44 px; Instalar 48 px en el menú Más y 44 px en Mi perfil |
 
@@ -121,8 +126,8 @@ Probado en una pestaña del navegador, no en la ventana de la app instalada. En 
 
 | # | Resultado | Evidencia |
 |---|---|---|
-| 9.1 | Pasa | Chrome 158: puertas 1 a 8 con las salvedades de arriba |
-| 9.2 | Pasa | Edge 158: los mismos 36 criterios automáticos. **La instalación con el diálogo real no se probó en Edge**, solo en Chrome |
+| 9.1 | Pasa con salvedad | Chrome 158: puertas 1 a 8 con las salvedades de arriba |
+| 9.2 | Pasa con salvedad | Edge 158: los mismos 36 criterios automáticos. **La instalación con el diálogo real no se probó en Edge**, solo en Chrome |
 | 9.3 | Pasa | A 390 px nada desborda en el aviso, el menú Más ni Mi perfil. En el ingreso, la franja termina en 63 px y la tarjeta empieza en 120 px (`celular-*.png`) |
 | 9.4 | **Sin verificar** | Firefox no está instalado. En código, sin soporte de service worker la app no registra nada (`decidirArranque`, con prueba) |
 
@@ -130,7 +135,7 @@ Probado en una pestaña del navegador, no en la ventana de la app instalada. En 
 
 Ningún hallazgo alto ni medio. Tres notas bajas sobre los ajustes:
 
-1. **Corregida.** Si se cortaba el banco de puertas a la mitad, la app podía quedar compilada con el interruptor apagado, un estado que pasa las pruebas. Ahora, al cortarlo, recompila en estado normal.
+1. **Mitigada, sin ejercitar.** Si se corta el banco de puertas a la mitad, la app puede quedar compilada con el interruptor apagado, un estado que pasa las pruebas. Ahora, al cortarlo con Ctrl+C o al cerrar la consola, recompila en estado normal; ese camino no se probó, y si el proceso se mata a la fuerza no corre. La guarda de fondo es el `npm run build` que `OPERACION.md` pide antes de publicar.
 2. **Queda como límite conocido.** Si se revierte el commit de una compilación ya publicada (en vez de compilar de nuevo), un equipo puede perder los archivos guardados hasta el siguiente intento. Con internet la app sigue funcionando. `OPERACION.md` ahora dice que no se vuelve atrás revirtiendo.
 3. **Queda como límite conocido.** Una compilación de `npm run dev` hecha encima del estado de emergencia pasa las pruebas. `OPERACION.md` ahora dice que antes de publicar va siempre un `npm run build` completo.
 
