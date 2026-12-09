@@ -1,6 +1,6 @@
 # ADR-010: Multiempresa con un correo por empresa e ingreso solo por invitación
 
-**Estado:** propuesta, a la espera de dos confirmaciones (al final) · **Fecha:** 2026-12-08 · **Fase:** multiempresa del pre-lanzamiento, antes de la H (PWA)
+**Estado:** **aplazada** (decisión de Gael, 2026-12-08). Primero se valida el producto con un solo cliente, la Fundación Construyendo Futuro, en el piloto; la multiempresa se retoma cuando el piloto confirme que las bases son sólidas. Mientras tanto, la landing solo presenta el piloto y no se buscan más clientes. El diseño de abajo queda como punto de partida, y sus dos preguntas abiertas se resuelven al retomarlo. · **Fecha:** 2026-12-08
 
 ## Contexto
 

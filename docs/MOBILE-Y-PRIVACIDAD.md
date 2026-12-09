@@ -240,6 +240,10 @@ Claude Code redacta guías paso a paso en `docs/OPERACION.md`. Gael ejecuta lo e
 
 Condiciones: elegir proveedor sin cookies (verificar su licencia y precio para uso comercial); el CSP de la landing hoy es `script-src 'none'`, por lo que cualquier script de terceros exige abrirlo solo para ese origen exacto; la política de privacidad debe describirlo; si el proveedor usa cookies o identificadores, se necesita aviso y consentimiento previo.
 
+### Multiempresa — aplazada hasta validar el piloto
+
+Diseño en `docs/adr/ADR-010-multiempresa-e-invitaciones.md`: un correo por empresa, ingreso solo por invitación (24 h, un uso exitoso, dos intentos) y rangos y dotación por empresa. Se retoma cuando el piloto con la Fundación confirme que las bases son sólidas (decisión de Gael, 2026-12-08).
+
 ### Fase H — PWA · M
 
 Requisitos y trampas:
