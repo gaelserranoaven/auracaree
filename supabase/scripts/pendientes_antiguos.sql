@@ -41,23 +41,31 @@ candidatas as (
     and not exists (select 1 from public.entregas_turno x where x.firmado_por = p.id)
     and not exists (select 1 from public.recepciones_turno x where x.recibido_por = p.id)
     and not exists (select 1 from public.sedes x where x.suspendida_por = p.id)
-    -- auditoria no tiene llave foránea: se revisa aparte (como autor o como registro auditado)
+    -- auditoria no tiene llave foránea: se revisa aparte. Toda solicitud nace con una fila 'insert' de
+    -- perfiles (trigger audit_perfiles), así que esa no cuenta. Sí cuenta si la persona hizo algo
+    -- (user_id) o si alguien ya modificó su perfil ('update': p. ej. un administrador empezó a revisarla).
     and not exists (select 1 from public.auditoria x where x.user_id = p.id
-                    or (x.tabla = 'perfiles' and x.registro_id = p.id::text))
+                    or (x.tabla = 'perfiles' and x.registro_id = p.id::text and x.accion = 'update'))
 )
 select * from candidatas order by created_at;
 
 -- PASO 3. Borrar las candidatas revisadas. COMENTADO A PROPÓSITO.
--- Para ejecutarlo: copia los id aprobados del PASO 2 en la lista, quita los "--" de las líneas del bloque
--- y córrelo completo. La condición se repite para que un id copiado por error que ya no cumpla no se borre.
+-- Para ejecutarlo: copia los id aprobados del PASO 2 en `ids`, quita los "--" del bloque y córrelo completo.
+-- Es un solo bloque `do`: o se borra todo lo de la lista o nada. Si algún id ya no está pendiente (alguien lo
+-- aprobó entretanto) o no existe, el número no cuadra, el bloque se detiene con un error y no se borra nada.
 --
--- begin;
--- delete from auth.users u
--- using public.perfiles p
--- where p.id = u.id
---   and p.estado = 'pendiente'
---   and u.id in (
+-- do $$
+-- declare
+--   ids uuid[] := array[
 --     '00000000-0000-0000-0000-000000000000'  -- reemplazar por los id revisados
---   );
--- -- Revisa el número de filas borradas. Si coincide con la lista: commit; si no: rollback;
--- commit;
+--   ]::uuid[];
+--   n int;
+-- begin
+--   delete from auth.users u using public.perfiles p
+--   where p.id = u.id and p.estado = 'pendiente' and u.id = any (ids);
+--   get diagnostics n = row_count;
+--   if n <> cardinality(ids) then
+--     raise exception 'Se iban a borrar % de % cuentas. No se borró nada: revisa la lista.', n, cardinality(ids);
+--   end if;
+--   raise notice 'Borradas % cuentas pendientes.', n;
+-- end $$;

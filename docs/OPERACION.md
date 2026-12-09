@@ -28,13 +28,7 @@
    ```
    Desde ahí, el SuperAdmin aprueba al resto en **Gestión de Usuarios** (asigna rol, sede y jornada).
 5. **Reasignar los usuarios del piloto**: cada persona se registra con su correo institucional y el SuperAdmin le asigna rol, sede y jornada según la lista que entrega el mantenedor (no se versiona aquí para no publicar datos de personal en un repositorio público).
-6. **(Ver "Limpieza de datos de demostración" más abajo: el bloque de este paso rompe la cadena de integridad si hay notas reales después de las demo. Usar `supabase/scripts/limpiar_demo.sql`.)** Limpiar datos de demostración antes de cargar datos reales (4 residentes, 2 notas, 1 alerta, etc.). Las notas son inmutables por diseño; para borrarlas hay que deshabilitar el trigger explícitamente:
-   ```sql
-   alter table public.notas disable trigger notas_no_update_delete;
-   -- borrar datos de demo (residentes 'r1'…'r4' y sus notas/alertas/asistencias/entregas/pertenencias)
-   alter table public.notas enable trigger notas_no_update_delete;
-   ```
-   Hacerlo UNA vez, antes de la puesta en marcha, y con el equipo informado.
+6. **Limpiar datos de demostración** (4 residentes, 2 notas, 1 alerta, etc.) con `supabase/scripts/limpiar_demo.sql`, nunca con un borrado a mano: borrar notas demo con notas reales después rompe la cadena de integridad de la sede. Ver "Limpieza de datos de demostración" más abajo. Hacerlo UNA vez, con confirmación de la Fundación, respaldo previo y el equipo informado.
 7. **Validación médica de rangos** (Configuración → Rangos clínicos generales) y **revisión jurídica** del texto de términos y tratamiento de datos.
 8. **Prueba de humo con dos usuarios**: nota con signos críticos → aparece alerta en el otro equipo (tiempo real) → *Verificar integridad* → imprimir Sección 6.
 
@@ -107,7 +101,7 @@ Borra sobre `auth.users`, no sobre `perfiles`: así no quedan cuentas de Auth qu
    - `powershell -ExecutionPolicy Bypass -File scripts\respaldo.ps1`. El script se niega a guardar dentro del repositorio, comprueba que el archivo se puede leer y que trae notas, residentes, perfiles y auditoría, y deja un `.sha256` al lado.
    - Programarlo con el Programador de tareas de Windows (semanal).
 3. **Quién guarda las llaves**: anotar aquí (sin la contraseña) quién tiene la contraseña de la base y la llave de la unidad cifrada: `[PENDIENTE: Gael]`.
-4. **Prueba de restauración (mensual)**, nunca sobre el proyecto del piloto:
+4. **Prueba de restauración (mensual)**, nunca sobre el proyecto del piloto. **[PENDIENTE: probar]** Estos pasos no se han ejecutado todavía, y es probable que fallen tal cual: `perfiles`, `notas` y otras tablas tienen llaves a `auth.users`, que en un proyecto nuevo está vacío. La primera prueba debe ajustar el orden (restaurar primero los datos de `auth.users`, o usar un PostgreSQL local con el esquema `auth` incluido) y corregir esta guía.
    - Crear un proyecto Supabase de pruebas (o un PostgreSQL local).
    - `pg_restore --dbname="<url del proyecto de pruebas>" --no-owner --no-privileges --schema=public --schema=private <archivo>.dump`
    - Comprobar conteos (`select count(*) from public.notas;` etc.) y que `select * from public.verificar_cadena_notas('<sede>');` da `total = validas`.

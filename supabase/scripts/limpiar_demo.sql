@@ -56,36 +56,53 @@ order by d.sede_id;
 -- dejar las notas demo en la cadena y marcar a los residentes demo como egresados con el motivo
 -- "Datos de demostración" (desde la app, Ficha -> Egreso), así no aparecen en listas ni informes de activos.
 
--- Antes del PASO 3, anota el resultado actual de la verificación de cada sede (debe ser total = validas):
+-- Antes del PASO 3, mira la verificación actual de cada sede (debe ser total = validas):
 -- select s.id, v.* from public.sedes s, lateral public.verificar_cadena_notas(s.id) v;
 -- (verificar_cadena_notas respeta RLS: en el SQL Editor corre como postgres y ve todas las notas.)
 
 -- ============================================================================================
 -- PASO 3. Borrado. COMENTADO A PROPÓSITO. Solo si el PASO 2 dice SEGURO en todas las sedes con notas demo.
 -- ============================================================================================
--- Para ejecutarlo: quita los "--" del bloque completo y córrelo de una vez. Todo va en una transacción:
--- si algo falla, nada queda a medias. Los disparadores de inmutabilidad se desactivan y se reactivan
--- dentro de la misma transacción.
+-- Para ejecutarlo: quita los "--" del bloque completo y córrelo de una vez. Es un solo bloque `do`, que
+-- decide solo: si una sede no es segura, si una cadena que estaba íntegra queda rota, o si algo falla,
+-- se detiene con un error y NO queda nada borrado ni ningún disparador desactivado.
 --
--- begin;
--- create temporary table demo(id text primary key) on commit drop;
--- insert into demo values ('r1'), ('r2'), ('r3'), ('r4');
---
--- alter table public.notas disable trigger notas_no_update_delete;
--- alter table public.entregas disable trigger entregas_no_update_delete;
---
--- delete from public.alertas where persona_id in (select id from demo);
--- delete from public.asistencias where persona_id in (select id from demo);
--- delete from public.entregas where persona_id in (select id from demo);
--- delete from public.pertenencias where persona_id in (select id from demo);
--- update public.actividades set participacion = participacion - array['r1', 'r2', 'r3', 'r4']
---   where participacion ?| array['r1', 'r2', 'r3', 'r4'];
--- delete from public.notas where persona_id in (select id from demo);
--- delete from public.residentes where id in (select id from demo);
---
--- alter table public.notas enable trigger notas_no_update_delete;
--- alter table public.entregas enable trigger entregas_no_update_delete;
---
--- -- Comprobación: cada sede debe seguir con total = validas y primera_rota vacía.
--- select s.id, v.* from public.sedes s, lateral public.verificar_cadena_notas(s.id) v;
--- -- Si todo cuadra: commit;  Si no: rollback;  (y no se pierde nada)
+-- do $$
+-- declare
+--   demo text[] := array['r1', 'r2', 'r3', 'r4'];
+--   s record; v record; antes jsonb := '{}'::jsonb;
+-- begin
+--   -- 1. Repetir el diagnóstico del PASO 2 dentro del bloque
+--   if exists (
+--     select 1 from public.notas d
+--     where d.persona_id = any (demo)
+--       and exists (select 1 from public.notas r where r.sede_id = d.sede_id and r.seq > d.seq
+--                   and (r.persona_id is null or not r.persona_id = any (demo)))
+--   ) then raise exception 'Hay notas reales después de notas demo: borrar rompería la cadena. No se borró nada.';
+--   end if;
+--   -- 2. Guardar qué sedes estaban íntegras antes
+--   for s in select id from public.sedes loop
+--     select * into v from public.verificar_cadena_notas(s.id);
+--     antes := antes || jsonb_build_object(s.id, v.total = v.validas);
+--   end loop;
+--   -- 3. Borrar
+--   alter table public.notas disable trigger notas_no_update_delete;
+--   alter table public.entregas disable trigger entregas_no_update_delete;
+--   delete from public.alertas where persona_id = any (demo);
+--   delete from public.asistencias where persona_id = any (demo);
+--   delete from public.entregas where persona_id = any (demo);
+--   delete from public.pertenencias where persona_id = any (demo);
+--   update public.actividades set participacion = participacion - demo where participacion ?| demo;
+--   delete from public.notas where persona_id = any (demo);
+--   delete from public.residentes where id = any (demo);
+--   alter table public.notas enable trigger notas_no_update_delete;
+--   alter table public.entregas enable trigger entregas_no_update_delete;
+--   -- 4. Ninguna sede que estaba íntegra puede quedar rota
+--   for s in select id from public.sedes loop
+--     select * into v from public.verificar_cadena_notas(s.id);
+--     if (antes ->> s.id)::boolean and v.total <> v.validas then
+--       raise exception 'La cadena de la sede % quedó rota (%/%). No se borró nada.', s.id, v.validas, v.total;
+--     end if;
+--   end loop;
+--   raise notice 'Datos de demostración borrados; cadenas verificadas.';
+-- end $$;

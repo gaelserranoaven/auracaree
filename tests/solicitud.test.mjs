@@ -69,4 +69,7 @@ test('hay SQL para revisar solicitudes pendientes antiguas, con el borrado comen
   // Ninguna sentencia de borrado activa: todo DELETE está en una línea comentada
   for (const linea of sql.split('\n')) if (/\bdelete\b/i.test(linea)) assert.match(linea.trim(), /^--/, `DELETE sin comentar: ${linea}`);
   assert.match(sql, /auth\.users/, 'el borrado va sobre auth.users para no dejar cuentas huérfanas');
+  // Toda solicitud nace con una fila 'insert' en auditoria (audit_perfiles): excluirla dejaría la lista siempre vacía
+  assert.match(sql, /x\.registro_id = p\.id::text and x\.accion = 'update'/);
+  assert.doesNotMatch(sql.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n'), /\bcommit\b/i, 'sin commit manual: el borrado es un bloque do que decide solo');
 });

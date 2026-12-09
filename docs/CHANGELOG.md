@@ -16,6 +16,14 @@
 - **`supabase/scripts/limpiar_demo.sql`** reemplaza el bloque del paso 6 de `OPERACION.md`, que tenía un riesgo sin documentar: borrar notas demo con notas reales después rompe para siempre la verificación de la cadena de esa sede.
   - El script primero diagnostica, sede por sede, si el borrado es seguro.
   - El borrado va comentado, en una transacción, y verifica la cadena antes del `commit`.
+- **Los dos SQL deciden solos.** Cada borrado es un único bloque `do` que se detiene con error y no deja nada a medias si el resultado no cuadra (cadena rota o número de cuentas distinto), sin depender de un `commit` manual.
+- **`pendientes_antiguos.sql` corregido.** Como cada solicitud nace con una fila `insert` en `auditoria`, la primera versión habría devuelto siempre cero filas. Ahora solo excluye a quien actuó o a quien un administrador ya modificó.
+- **Quitado el bloque inseguro del paso 6** del checklist.
+- **Sin probar contra una base real:**
+  - el `pg_dump` de `respaldo.ps1` (solo se probaron sus guardias);
+  - la guía de restauración, marcada `[PENDIENTE: probar]` (seguramente necesita restaurar antes `auth.users`);
+  - los SQL;
+  - el monitor con Supabase en línea (solo se vio fallar).
 - **`docs/OPERACION.md`**: guías nuevas de Monitoreo, Respaldos (incluida la prueba de restauración), Search Console y Bing, HTTPS y Limpieza.
 - **Pruebas** (69 → 72): `tests/operacion.test.mjs` comprueba:
   - que el script de respaldo no trae credenciales;
