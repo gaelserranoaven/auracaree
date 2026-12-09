@@ -130,6 +130,68 @@ Borra sobre `auth.users`, no sobre `perfiles`: así no quedan cuentas de Auth qu
 - **Orden.** El script primero muestra los residentes demo y cuánto cuelga de ellos (PASO 1). Luego, por sede, dice si borrar sus notas es seguro (PASO 2). El borrado (PASO 3) va comentado, en una sola transacción, y termina verificando la cadena antes del `commit`.
 - **Si una sede dice "NO BORRAR NOTAS".** La alternativa propuesta es dar de egreso a los residentes demo con el motivo "Datos de demostración". Lo decide la Fundación.
 - **Antes de correrlo:** confirmación de la Fundación y respaldo descargado.
+## App instalable (PWA)
+
+AuraCare se puede instalar como aplicación. Lo que queda guardado en cada equipo es solo la **carcasa**: el código, los estilos, las fuentes y los íconos. Ningún dato de personas ni ninguna respuesta de la base de datos se guarda. Sin internet la app abre, avisa que no hay conexión y no deja trabajar. El diseño completo está en `docs/fase-h-pwa-arquitectura.md`.
+
+### Publicar una versión
+
+1. `npm run build && npm test`. El build genera `src/sw.js` con la lista exacta de archivos; no se edita a mano.
+2. Si el cambio toca `tools/sw-plantilla.js`, `tools/sw-apagado.js`, `src/lib/pwa.js` o `build.mjs`: correr antes las puertas en un navegador real, en Chrome y en Edge:
+   `node tools/puertas-pwa.mjs` y `node tools/puertas-pwa.mjs --navegador edge`.
+   No tocan el backend: usan datos inventados. Tardan unos 3 minutos cada una y dejan la app compilada en estado normal.
+3. Publicar en `master`.
+
+Qué ve el personal: la próxima vez que abra la app aparece la franja **"Hay una versión nueva de AuraCare. [Actualizar]"**. Al pulsar, la app recarga una vez; el borrador de una nota a medio escribir se conserva. Si nadie pulsa, la versión nueva queda activa sola cuando se cierran todas las ventanas de AuraCare. La app nunca se recarga por su cuenta.
+
+### Emergencia en todos los equipos (interruptor global)
+
+Úsalo si una versión publicada deja la app en blanco, pegada en una versión vieja o con archivos mezclados, y recargar no lo arregla.
+
+1. `npm run sw:apagar`. Compila la app sin service worker y pone en `src/sw.js` uno de emergencia.
+2. `npm test`. Debe pasar: las pruebas aceptan este estado.
+3. Publicar en `master`.
+
+Qué pasa en cada equipo, sin que nadie haga nada: la próxima vez que abra AuraCare (o, si la tiene abierta, en la siguiente búsqueda de versión, máximo en una hora), el service worker se desinstala, se borran los archivos guardados y la app recarga **una sola vez**. Desde ahí funciona como una página web normal, sin nada instalado por dentro. El ícono de la app instalada sigue sirviendo.
+
+Para volver a la app instalable: corregir la falla, `npm run build && npm test`, correr las puertas y publicar.
+
+**No se vuelve atrás revirtiendo el commit de una compilación.** Cada `npm run build` lleva su propia versión, y los equipos esperan que una versión publicada no cambie. Para deshacer un cambio se corrige el código y se compila de nuevo. Tampoco se publica nada salido de `npm run dev`: antes va siempre un `npm run build` completo.
+
+Probado el 2026-12-09 en Chrome y Edge (en este computador, con `tools/puertas-pwa.mjs`), incluido el peor caso: un service worker dañado que respondía con una página en blanco. El equipo se recuperó solo al volver a abrir la app.
+
+### Emergencia en un solo equipo (soporte por teléfono)
+
+Pídele a la persona que abra esta dirección en el mismo navegador desde el que instaló la app (Chrome o Edge):
+
+`https://gaelserranoaven.github.io/auracaree/src/index.html?sin-sw`
+
+La app desinstala su service worker en ese equipo, borra los archivos guardados y recarga. Queda una marca (`auracare_sin_sw`) para que no se vuelva a instalar. Para revertirlo: la misma dirección con `?con-sw` al final.
+
+En computador y en Android, la app instalada y el navegador comparten lo guardado, así que esto también arregla la app instalada. **En iPhone no:** la app instalada guarda lo suyo aparte de Safari. Allí la salida es eliminar la app del inicio e instalarla de nuevo.
+
+### Último recurso: borrar los datos del sitio
+
+Si nada de lo anterior sirve en un equipo:
+
+- **Chrome o Edge:** clic en el ícono a la izquierda de la dirección → *Configuración del sitio* → *Borrar datos* (en Edge: *Cookies y datos del sitio* → *Borrar*).
+- Esto borra el service worker, los archivos guardados, la marca de soporte y **la sesión**: habrá que ingresar de nuevo.
+- Comprobado el 2026-12-09: no queda nada y la app vuelve a abrir normalmente. Las capturas de pantalla de estos pasos están pendientes.
+
+### Desinstalar la app
+
+- **Chrome o Edge (computador):** abrir AuraCare instalada → menú **⋮** de la ventana → *Desinstalar AuraCare*. El diálogo trae la casilla **"Borrar también los datos"**.
+- **Con la casilla marcada:** no queda nada en el equipo (ni la sesión).
+- **Sin la casilla:** se quita el ícono, pero el navegador conserva lo guardado por el sitio: el service worker, los archivos **y la sesión abierta**. Quien abra la dirección de AuraCare en ese navegador entra con esa sesión mientras no pasen los 20 minutos de inactividad. Esto es lo que hace el navegador con cualquier sitio; **falta comprobarlo con una instalación real** (no se pudo automatizar).
+- **Regla para equipos compartidos:** cerrar sesión antes de desinstalar, y marcar la casilla.
+- **Android:** mantener pulsado el ícono → *Desinstalar*. **iPhone:** mantener pulsado el ícono → *Eliminar app*.
+
+### Cosas que conviene saber
+
+- **iPhone y iPad:** la app instalada guarda su sesión aparte de Safari. La primera vez hay que ingresar de nuevo dentro de la app instalada.
+- **Dominio propio:** cuando AuraCare se mude de `github.io` a un dominio propio, la app instalada desde la dirección anterior no se muda sola. Habrá que instalarla de nuevo desde el dominio nuevo.
+- **El origen `github.io` se comparte** con otros sitios de la misma cuenta de GitHub. El service worker de AuraCare solo controla `/auracaree/src/`, y los escapes solo tocan su propio registro y las cachés que empiezan por `auracare-`.
+
 ## Recuperación
 
 - Proyecto pausado: Supabase Dashboard → *Restore project* (tarda unos minutos).

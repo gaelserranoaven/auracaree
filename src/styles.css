@@ -501,6 +501,7 @@
 .aviso-global.version .btn{padding:6px 14px;font-size:13px;min-height:36px;box-shadow:none}
 /* En el ingreso no hay franja de avisos: va fija arriba */
 .aviso-global.fijo{position:fixed;left:0;right:0}
+.aviso-global.fijo~.login-wrap{padding-top:84px}
 @media(max-width:880px){.aviso-global.version .btn{min-height:44px}}
 .badge-sello{background:var(--vital-suave);color:var(--vital-t);border:1px solid var(--vital-borde);padding:2px 7px;border-radius:6px;font-weight:600;font-size:11.5px}
 .pantalla-error{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}

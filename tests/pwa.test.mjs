@@ -16,10 +16,17 @@ const CSP_ESPERADO = "default-src 'self'; script-src 'self'; style-src 'self' 'u
 
 /* ---------- Navegador simulado para ejecutar un service worker ---------- */
 const BASE = 'https://ejemplo.test/auracaree/src/';
-function navegador(codigo, { cachesIniciales = {}, sinRed = false, falla = [], ventanas = [] } = {}) {
+// Lo que queda guardado en la caché simulada. El texto solo importa para index.html (comprobación de versión).
+class Guardada {
+  constructor(url, texto) { this.deCache = url; Object.defineProperty(this, 'texto', { value: texto }); }
+  async text() { return this.texto; }
+}
+const HTML_77 = '<script type="module" src="./dist/app.js?v=77"></script>';
+
+function navegador(codigo, { cachesIniciales = {}, sinRed = false, falla = [], ventanas = [], indexHtml = HTML_77 } = {}) {
   const oyentes = {};
   const almacen = new Map(Object.entries(cachesIniciales).map(([k, v]) => [k, new Map(Object.entries(v))]));
-  const reg = { red: [], saltos: 0, reclamado: false, desregistrado: false, navegadas: [] };
+  const reg = { red: [], saltos: 0, reclamado: false, desregistrado: false, navegadas: [], busquedas: [] };
   const urlDe = (r) => (typeof r === 'string' ? new URL(r, BASE).href : r.url);
   class Request {
     constructor(url, init = {}) { this.url = new URL(url, BASE).href; this.method = init.method || 'GET'; this.mode = init.mode || 'cors'; this.cache = init.cache || 'default'; }
@@ -36,8 +43,8 @@ function navegador(codigo, { cachesIniciales = {}, sinRed = false, falla = [], v
       if (!almacen.has(n)) almacen.set(n, new Map());
       const m = almacen.get(n);
       return {
-        async addAll(rs) { for (const r of rs) { const res = await fetch(r); if (!res.ok) throw new Error('precarga fallida'); m.set(urlDe(r), { deCache: urlDe(r) }); } },
-        async match(r) { return m.get(urlDe(r)); },
+        async addAll(rs) { for (const r of rs) { const res = await fetch(r); if (!res.ok) throw new Error('precarga fallida'); m.set(urlDe(r), new Guardada(urlDe(r), urlDe(r).endsWith('/index.html') ? indexHtml : '')); } },
+        async match(r, opciones) { reg.busquedas.push(opciones); return m.get(urlDe(r)); },
       };
     },
     async keys() { return [...almacen.keys()]; },
@@ -149,6 +156,12 @@ test('install: si un archivo falla, la instalación falla entera', async () => {
   await assert.rejects(n.disparar('install'));
 });
 
+test('install: si la página descargada es de otra versión, descarta todo y falla (nunca quedan mezcladas)', async () => {
+  const n = navegador(swDePrueba(), { indexHtml: HTML_77.replace('v=77', 'v=78') });
+  await assert.rejects(n.disparar('install'), /versión 77/);
+  assert.deepEqual([...n.almacen.keys()], [], 'no deja una caché a medias');
+});
+
 test('activate: borra las cachés de versiones anteriores, respeta las ajenas y toma el control', async () => {
   const n = navegador(swDePrueba(), { cachesIniciales: { 'auracare-carcasa-76': {}, 'auracare-carcasa-77': {}, 'otra-app-v1': {}, 'auracare-otra-cosa': {} } });
   await n.disparar('activate');
@@ -180,9 +193,10 @@ test('fetch: los archivos de la lista salen de la caché sin ir a la red', async
   await n.disparar('install'); n.reg.red.length = 0;
   for (const r of ['./dist/app.js?v=77', './dist/chunks/chunk-ABC.js', '../icons/favicon.svg']) {
     const res = await n.pedir(r);
-    assert.deepEqual(res.respuesta, { deCache: abs(r) });
+    assert.equal(res.respuesta.deCache, abs(r));
   }
   assert.equal(n.reg.red.length, 0);
+  assert.ok(n.reg.busquedas.length >= 3 && n.reg.busquedas.every((o) => o && o.ignoreVary === true), 'la lista se compara por URL exacta, sin depender del encabezado Vary');
 });
 
 test('fetch: navegación con red va a la red; sin red, abre el index.html guardado', async () => {
@@ -197,7 +211,7 @@ test('fetch: navegación con red va a la red; sin red, abre el index.html guarda
   const sinRed = navegador(swDePrueba(), { sinRed: true, cachesIniciales: { 'auracare-carcasa-77': Object.fromEntries(instalado.almacen.get('auracare-carcasa-77')) } });
   for (const destino of ['./', './index.html', './index.html?sin-sw']) {
     const r = await sinRed.pedir(destino, { mode: 'navigate' });
-    assert.deepEqual(r.respuesta, { deCache: abs('./index.html') }, `${destino} sin red debe abrir la carcasa`);
+    assert.equal(r.respuesta.deCache, abs('./index.html'), `${destino} sin red debe abrir la carcasa`);
   }
 });
 

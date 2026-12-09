@@ -2,6 +2,32 @@
 
 ## [Sin publicar]
 
+### Pre-lanzamiento, Fase H: app instalable (PWA), probada solo en este computador
+- **AuraCare se puede instalar** como aplicación en Chrome y Edge (computador y Android). En iPhone y iPad, Mi perfil muestra los pasos de Safari. El botón "Instalar AuraCare" está en Mi perfil y en el menú Más.
+- **Lo que queda guardado en cada equipo es solo la carcasa**: código, estilos, fuentes e íconos (17 archivos, unos 880 KB). El service worker (`src/sw.js`) lo genera `build.mjs` desde `tools/sw-plantilla.js` con la lista exacta de `src/dist`.
+  - Nunca toca peticiones a otro origen (Supabase) ni escrituras, y no guarda nada mientras la app se usa.
+  - Sin internet la app abre y dice "Sin conexión a internet"; no deja trabajar.
+  - El CSP de `src/index.html` no cambió.
+- **Versión nueva sin recargas sorpresa.** Aparece la franja "Hay una versión nueva de AuraCare" con el botón Actualizar. La app nunca se recarga sola, y el borrador de una nota a medio escribir se conserva al actualizar.
+- **Dos salidas de emergencia**, documentadas en `docs/OPERACION.md`:
+  - `npm run sw:apagar` publica un service worker que se desinstala solo en todos los equipos;
+  - abrir la app con `?sin-sw` lo desinstala en un solo equipo (`?con-sw` lo revierte).
+- **Ajustes tras la primera corrida de puertas:**
+  - al instalarse, el service worker comprueba que la página descargada es de su misma versión; si no, descarta todo y reintenta después;
+  - la lista de archivos se compara por dirección exacta, sin depender del encabezado `Vary` del servidor;
+  - `npm run dev` compila sin service worker, para que uno viejo no tape los cambios al desarrollar;
+  - en la pantalla de ingreso, la franja de versión nueva ya no tapa el formulario en celular.
+- **Política de privacidad**: nombra los archivos guardados (`auracare-carcasa-…`) y la marca de soporte `auracare_sin_sw`.
+- **`tools/puertas-pwa.mjs`**: corre las puertas de calidad en Chrome o Edge reales, con una base de datos inventada. No toca el piloto ni necesita contraseñas.
+- **Pruebas** (72 → 92): `tests/pwa.test.mjs` ejecuta el código real del service worker en un navegador simulado y exige que la app y `src/sw.js` estén en el mismo estado (normal o apagado).
+- **Verificado el 2026-12-09** (detalle criterio por criterio en `docs/fase-h-informe-puertas.md`): las puertas automáticas pasan en Chrome y Edge, incluido el peor caso de un service worker dañado que dejaba la app en blanco. Dos revisiones de seguridad sin hallazgos altos ni medios.
+- **Sin verificar o sin cumplir:**
+  - instalar y desinstalar con el diálogo real del navegador (las pruebas simulan el aviso de instalación);
+  - un Android y un iPhone reales, un lector de pantalla real y un navegador sin service worker (Firefox no está instalado);
+  - `app.js` creció 6,1 KB (2,2 KB comprimido) y el tope fijado era 5 KB;
+  - las capturas de pantalla de "borrar los datos del sitio" para la guía de soporte.
+- **Nada está publicado.** Falta el visto bueno de Gael, la prueba en celulares reales y una semana de observación.
+
 ### Pre-lanzamiento, Fase F: operación (guías y scripts; nada ejecutado contra el piloto)
 - **Hallazgo (2026-12-08):** el proyecto Supabase `auracare` está **en pausa** (estado `INACTIVE`) y su dominio no resuelve. Mientras siga así, nadie puede ingresar a la app.
 - **Monitor de disponibilidad** (`.github/workflows/monitor.yml`):

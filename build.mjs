@@ -14,6 +14,7 @@ const sello = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota', dat
 const version = String(ahora.getTime());
 const analizar = process.argv.includes('--analizar');
 const swApagado = process.argv.includes('--sw-apagado');
+const enWatch = process.argv.includes('--watch');
 
 // Normal: plantilla + versión + lista exacta de la carcasa. Apagado: el service worker de emergencia, tal cual.
 function escribirSW() {
@@ -37,8 +38,13 @@ const opciones = {
   minify: true,
   jsx: 'automatic',
   target: ['es2020'],
-  // __SW_ACTIVO__: con false (npm run sw:apagar) la app no registra el service worker y desregistra el que encuentre
-  define: { 'process.env.NODE_ENV': '"production"', __COMPILACION__: JSON.stringify(sello), __SW_ACTIVO__: JSON.stringify(!swApagado) },
+  // __SW_ACTIVO__: con false la app no registra el service worker y desregistra el que encuentre. Va en false con
+  // `npm run sw:apagar` y también en `npm run dev`: en modo watch no se regenera src/sw.js, y un service worker
+  // viejo serviría el app.js anterior desde su caché sin mostrar los cambios. Antes de publicar siempre va un
+  // `npm run build` (o `npm run sw:apagar`) completo: watch no renueva el ?v= ni limpia src/dist. Con el service
+  // worker normal en src/sw.js, la prueba de estados de tests/pwa.test.mjs falla ante una compilación de watch;
+  // sobre el de emergencia no la distingue.
+  define: { 'process.env.NODE_ENV': '"production"', __COMPILACION__: JSON.stringify(sello), __SW_ACTIVO__: JSON.stringify(!swApagado && !enWatch) },
   legalComments: 'none',
   metafile: analizar,
   logLevel: 'info',

@@ -20,9 +20,11 @@ npm install
 npm run build          # genera src/dist (se versiona: GitHub Pages sirve estáticos)
 npx http-server -p 8000   # o cualquier servidor estático
 # abrir http://localhost:8000/src/
-npm test               # 72 pruebas (reglas clínicas, sesión, consultas, render de pantallas, indexación, enlaces, fuentes, textos legales, solicitud de acceso, operación, sitio publicado)
+npm test               # 92 pruebas (reglas clínicas, sesión, consultas, render de pantallas, indexación, enlaces, fuentes, textos legales, solicitud de acceso, operación, app instalable, sitio publicado)
 npm run dev            # build en modo watch
 npm run build -- --analizar  # build + peso del bundle por paquete
+npm run sw:apagar      # EMERGENCIA: compila sin service worker y publica el que se desinstala solo (docs/OPERACION.md)
+node tools/puertas-pwa.mjs   # puertas de la app instalable en Chrome real (--navegador edge para Edge); no toca el backend
 npm run sitio          # arma _site/ con lo que publica GitHub Pages (lista permitida)
 npm run iconos         # regenera icons/ y og/og-image.png (solo al cambiar la marca; usa sharp y Chrome)
 npm run fuentes        # copia las fuentes de la landing a fonts/ y reúne las licencias (tras actualizar @fontsource)
@@ -45,7 +47,7 @@ supabase/
   migrations/   SQL versionado 01–07 (todas aplicadas en el piloto)
   functions/    Edge Function crear-usuario
 tests/          node:test: reglas clínicas, render de pantallas, guardias de indexación y del sitio publicado
-tools/          armar-sitio.mjs (lista que publica GitHub Pages) · iconos.mjs y og/ (íconos e imagen para compartir) · fuentes.mjs
+tools/          armar-sitio.mjs (lista que publica GitHub Pages) · iconos.mjs y og/ (íconos e imagen para compartir) · fuentes.mjs · sw-plantilla.js, sw-apagado.js y precache.mjs (service worker de la app instalable; src/sw.js lo genera el build) · puertas-pwa.mjs
 .github/        workflow de publicación en GitHub Pages
 docs/           CHANGELOG, OPERACION (guía de puesta en producción), MOBILE-Y-PRIVACIDAD (pre-lanzamiento), versiones históricas
 ```

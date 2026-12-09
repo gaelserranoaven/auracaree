@@ -16,10 +16,25 @@ const LISTA = new Set(PRECACHE.map(absoluta));
 const INICIO = absoluta('./');
 const INDEX = absoluta('./index.html');
 
+// La lista se compara por URL exacta. El encabezado Vary del servidor (Pages envía Accept-Encoding) no cuenta.
+const EXACTA = { ignoreVary: true };
+
 self.addEventListener('install', (e) => {
-  // cache: 'reload' salta la caché HTTP del navegador (Pages sirve con max-age=600): sin esto podría guardarse
-  // el index.html anterior, que apunta a un app.js que no está en esta lista. Si un archivo falla, falla todo.
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))));
+  e.waitUntil((async () => {
+    // cache: 'reload' salta la caché HTTP del navegador (Pages sirve con max-age=600): sin esto podría guardarse
+    // el index.html anterior, que apunta a un app.js que no está en esta lista. Si un archivo falla, falla todo.
+    const c = await caches.open(CACHE);
+    await c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })));
+    // La página guardada debe ser la de ESTA versión. Si se publicó otra a mitad de la descarga, se descarta todo
+    // y la instalación falla: el navegador reintenta después con el service worker nuevo. Así la página guardada
+    // nunca apunta a un app.js de otra versión (solo se comprueba la página; el resto son nombres con hash o ?v=).
+    const pagina = await c.match(INDEX, EXACTA);
+    const html = pagina ? await pagina.text() : '';
+    if (!html.includes('dist/app.js?v=' + VERSION)) {
+      await caches.delete(CACHE);
+      throw new Error('La página descargada no es de la versión ' + VERSION);
+    }
+  })());
 });
 
 self.addEventListener('activate', (e) => {
@@ -44,12 +59,12 @@ self.addEventListener('fetch', (e) => {
     const destino = url.origin + url.pathname;
     if (destino !== INICIO && destino !== INDEX) return;
     e.respondWith(
-      fetch(req).catch(() => caches.open(CACHE).then((c) => c.match(INDEX)).then((r) => r || Response.error())),
+      fetch(req).catch(() => caches.open(CACHE).then((c) => c.match(INDEX, EXACTA)).then((r) => r || Response.error())),
     );
     return;
   }
 
   if (LISTA.has(url.href)) {
-    e.respondWith(caches.open(CACHE).then((c) => c.match(req)).then((r) => r || fetch(req)));
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req, EXACTA)).then((r) => r || fetch(req)));
   }
 });

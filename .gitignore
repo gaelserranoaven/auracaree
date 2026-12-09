@@ -22,6 +22,8 @@ __pycache__/
 /dist/
 /build/
 /_site/
+# Capturas y resultados de las puertas de calidad (se regeneran con tools/puertas-pwa.mjs)
+/_evidencia/
 
 # Skills de Claude Code: viven en ~/.claude/skills (globales), no en el proyecto
 .claude/skills/
