@@ -6,15 +6,15 @@
 // - Navegación: red primero; sin red, el index.html precargado.
 // - Archivos de la lista (nombres con hash o ?v=): caché primero.
 // - Una versión nueva espera hasta que la persona pulse "Actualizar" (mensaje SKIP_WAITING).
-const VERSION = "1798342996555";
+const VERSION = "1798344255050";
 const PRECACHE = [
   "./index.html",
   "./manifest.webmanifest",
   "../icons/favicon.svg",
   "../icons/favicon-32.png",
   "../icons/icon-192.png",
-  "./dist/app.css?v=1798342996555",
-  "./dist/app.js?v=1798342996555",
+  "./dist/app.css?v=1798344255050",
+  "./dist/app.js?v=1798344255050",
   "./dist/chunks/chunk-6DHFEWGX.js",
   "./dist/chunks/universal-ESZO3VEF.js",
   "./dist/fonts/ibm-plex-mono-latin-500-normal-33HAQIPI.woff2",

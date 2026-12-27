@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -175,4 +176,12 @@ test('inventario: avisa lo que se agota y no se cae si falta la migración', () 
 
 test('crear usuario: el botón nunca queda deshabilitado sin explicación', () => {
   assert.match(html.admin, /<button class="btn btn-primary">Crear cuenta<\/button>/);
+});
+
+test('"Descargar la app" de la página de inicio lleva a instalar desde el navegador', () => {
+  const inicio = fs.readFileSync('index.html', 'utf8');
+  assert.equal(inicio.match(/href="src\/index\.html#instalar"[^>]*>Descargar la app</g).length, 2);
+  assert.match(html.avisoInstalar, /<button[^>]*>Instalar AuraCare<\/button>/);
+  assert.match(html.avisoInstalarSinBoton, /menú del navegador/);
+  assert.doesNotMatch(html.login, /login-instalar/, 'sin #instalar el ingreso queda como siempre');
 });

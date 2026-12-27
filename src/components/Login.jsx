@@ -36,7 +36,24 @@ export const SolicitudRecibida = ({ requiereConfirmarCorreo, volver }) => {
   );
 };
 
-export const Login = ({ onLogin, onSolicitarCuenta, abrirTerminos, tabInicial }) => {
+/* Llegada desde "Descargar la app" de la página de presentación (src/index.html#instalar). AuraCare no se baja de una
+   tienda ni es un .exe: el navegador la instala desde esta misma página. */
+export const AvisoInstalar = ({ instalar }) => (
+  <div className="nota-aviso login-instalar" role="status">
+    <IconoAviso t="info" />
+    <span>
+      <b>{instalar.instalada ? 'AuraCare ya está instalada en este equipo.' : 'Instalar AuraCare en este equipo'}</b>
+      {!instalar.instalada && (instalar.puede
+        ? <> Queda con su propio ícono, como cualquier aplicación. <button type="button" className="btn btn-primary" onClick={instalar.onInstalar}>Instalar AuraCare</button></>
+        : instalar.ios
+          ? ' En Safari, toca Compartir y luego «Agregar a inicio».'
+          : ' En Chrome o Edge, abre el menú del navegador (⋮) y elige «Instalar AuraCare». Si no aparece, es posible que ya esté instalada.')}
+    </span>
+  </div>
+);
+
+export const Login = ({ onLogin, onSolicitarCuenta, abrirTerminos, tabInicial, instalar }) => {
+  const [pideInstalar] = useState(() => typeof window !== 'undefined' && window.location.hash === '#instalar');
   // La página de presentación enlaza a src/index.html#solicitar para abrir directo la solicitud de acceso
   const [tab, setTab] = useState(() => tabInicial || (typeof window !== 'undefined' && window.location.hash === '#solicitar' ? 'solicitud' : 'login'));
   const [email, setEmail] = useState('');
@@ -99,6 +116,7 @@ export const Login = ({ onLogin, onSolicitarCuenta, abrirTerminos, tabInicial })
       <div className="login-card">
         <a className="login-volver" href="../"><span aria-hidden="true">←</span> Conoce AuraCare</a>
         <Logo />
+        {pideInstalar && instalar && <AvisoInstalar instalar={instalar} />}
         <h1>{tab === 'login' ? 'Ingresa a AuraCare' : 'Solicita tu acceso'}</h1>
         <p className="sub">Solo para personal autorizado de los centros de protección. Cada acción queda registrada con tu nombre.</p>
 

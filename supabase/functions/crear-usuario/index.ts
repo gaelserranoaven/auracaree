@@ -1,5 +1,5 @@
 // DESPLEGADA el 02-oct-2026 en el proyecto `auracare` (verify_jwt activo).
-// CAMBIOS DEL 26-dic-2026 SIN DESPLEGAR: localhost:3000 entre los orígenes y motivo de los fallos en el registro (sin datos personales).
+// REDESPLEGADA el 26-dic-2026: localhost:3000 entre los orígenes y motivo de los fallos en el registro (sin datos personales).
 // crear-usuario: el SuperAdmin crea una cuenta activa con clave temporal.
 // - Solo responde a un SuperAdmin activo (se verifica con su propio JWT, no con datos del cliente).
 // - La clave temporal se genera aquí, se devuelve UNA vez y no se guarda en ningún lado fuera de Supabase Auth.

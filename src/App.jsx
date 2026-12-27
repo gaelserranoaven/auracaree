@@ -352,7 +352,7 @@ export const App = () => {
         <>
           {!online && <div className="aviso-global offline fijo no-print" role="alert">Sin conexión a internet. AuraCare necesita internet para ingresar.</div>}
           {online && pwa.hayVersion && <AvisoVersion fijo onActualizar={actualizarApp} />}
-          <Login onLogin={login} onSolicitarCuenta={solicitarCuenta} abrirTerminos={() => setShowLegal(true)} />
+          <Login onLogin={login} onSolicitarCuenta={solicitarCuenta} abrirTerminos={() => setShowLegal(true)} instalar={{ puede: pwa.puedeInstalar, ios: pwa.ios, instalada: pwa.instalada, onInstalar: instalarApp }} />
           {showCookie && <CookieBanner
             onAceptar={() => { try { localStorage.setItem('auracare_cookie_consent', 'necessary'); } catch { /* */ } setShowCookie(false); }} />}
         </>

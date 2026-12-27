@@ -887,3 +887,6 @@ table.sdis-densa th{letter-spacing:0;text-transform:none}
 .inv-alerta span{flex:1}
 .inv-nuevo{display:grid;gap:12px;max-width:560px;justify-items:start}
 .inv-nuevo .field{width:100%;margin:0}
+.login-instalar{margin:0 0 16px;text-align:left}
+.login-instalar .btn{display:block;margin-top:10px;min-height:44px}
+.login-instalar b{display:block;margin-bottom:2px}
