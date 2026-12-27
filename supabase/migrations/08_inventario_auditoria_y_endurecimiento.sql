@@ -1,4 +1,4 @@
--- NO APLICADA TODAVÍA. Orden: primero publicar la app (funciona con y sin esta migración), después aplicar este archivo.
+-- APLICADA el 26-dic-2026 en el proyecto `auracare` (ohzptabssphpclcadvrj), después de publicar la app.
 -- 08 · Inventario con existencias, auditoría legible, profesional a cargo y endurecimiento de permisos.
 -- Efecto:
 --   1. La clave temporal y el segundo factor (si la persona lo activó) los exige la base, no solo la pantalla.
