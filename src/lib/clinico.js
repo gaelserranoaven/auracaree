@@ -3,8 +3,8 @@
 
 export const ROLES = [
   { id: 'auxiliar', nombre: 'Auxiliar de Enfermería', modulos: ['panel', 'residentes', 'nueva', 'asistencia', 'dotacion', 'entrega', 'sdis'], desc: 'Toma de signos vitales, asistencia, notas diarias, dotación y consulta de perfiles' },
-  { id: 'superadmin', nombre: 'Administrador General / SuperAdmin', modulos: ['panel', 'residentes', 'nueva', 'asistencia', 'dotacion', 'entrega', 'sdis', 'config', 'admin_usuarios', 'auditoria'], desc: 'Acceso total a las sedes y gestión de usuarios' },
-  { id: 'admin_sede', nombre: 'Administrador de Sede', modulos: ['panel', 'residentes', 'asistencia', 'dotacion', 'entrega', 'sdis', 'config'], desc: 'Gestión operativa de su unidad' },
+  { id: 'superadmin', nombre: 'Administrador General / SuperAdmin', modulos: ['panel', 'residentes', 'nueva', 'asistencia', 'dotacion', 'inventario', 'entrega', 'sdis', 'config', 'admin_usuarios', 'auditoria'], desc: 'Acceso total a las sedes y gestión de usuarios' },
+  { id: 'admin_sede', nombre: 'Administrador de Sede', modulos: ['panel', 'residentes', 'asistencia', 'dotacion', 'inventario', 'entrega', 'sdis', 'config'], desc: 'Gestión operativa de su unidad' },
   { id: 'admin_turno', nombre: 'Administrador de Turno', modulos: ['panel', 'residentes', 'asistencia', 'dotacion', 'entrega', 'sdis'], desc: 'Supervisión operativa durante su turno' },
   { id: 'auditor', nombre: 'Auditor de Inventario / Interventoría SDIS', modulos: ['panel', 'dotacion', 'sdis', 'auditoria'], desc: 'Supervisión de dotación, entregas y cumplimiento legal (solo lectura)' },
   { id: 'medico', nombre: 'Médico / Jefe de Enfermería', modulos: ['panel', 'residentes', 'nueva', 'entrega', 'sdis'], desc: 'Valoración clínica, evoluciones y entrega médica' },
@@ -20,6 +20,8 @@ export const PERMISOS = {
   atenderAlerta: ['auxiliar', 'medico', 'admin_sede', 'admin_turno', 'superadmin'],
   asistencia: ['auxiliar', 'profesional', 'admin_sede', 'admin_turno', 'superadmin'],
   dotacion: ['auxiliar', 'admin_sede', 'admin_turno', 'superadmin'],
+  inventario: ['superadmin', 'admin_sede'],
+  elementosInventario: ['superadmin'],
   turno: ['auxiliar', 'profesional', 'admin_sede', 'admin_turno', 'medico', 'superadmin'],
   config: ['superadmin', 'admin_sede'],
   rangosGlobales: ['superadmin'],
@@ -39,7 +41,13 @@ export const TIPOS_PSICOSOCIAL = ['convivencia', 'general_jornada', 'actividad_s
 export const esPsicosocial = (rolId) => rolId === 'profesional';
 export const TIPO_LBL = Object.fromEntries(TIPOS_NOTA);
 
-export const MOTIVOS_NF = ['No sabe firmar', 'Se niega a firmar', 'Condición de salud', 'Otro'];
+/* Asistencia: se marca si la persona asistió o no. En pantalla nadie firma.
+   Los registros anteriores decían 'firma' / 'no_firma' y los dos significan que la persona SÍ estuvo:
+   'no_firma' era "asistió y no firmó la planilla", nunca una ausencia. */
+export const MOTIVOS_NO_ASISTIO = ['Cita médica', 'Enfermedad', 'Hospitalización', 'Salida con la familia', 'No informó', 'Otro'];
+export const asistio = (estado) => estado === 'asistio' || estado === 'firma' || estado === 'no_firma';
+export const noAsistio = (estado) => estado === 'no_asistio';
+export const observacionAsistencia = (a) => (!a ? '' : a.estado === 'no_firma' ? `No firmó: ${a.motivo || 'sin motivo'}` : noAsistio(a.estado) ? a.motivo || '' : '');
 
 /* Rangos por defecto (se sobreescriben con la tabla rangos_clinicos de la BD, que es la fuente de verdad).
    Referencia clínica de la Fundación: DEBE ser validada por el equipo médico. */

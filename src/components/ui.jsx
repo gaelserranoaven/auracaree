@@ -1,7 +1,7 @@
 import { Component, createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import {
   ArrowClockwise, ArrowLeft, CheckCircle, ClipboardText, DotsThree, FileText, GearSix, Handshake, Heart, Info, LockSimple,
-  MagnifyingGlass, Moon, NotePencil, Package, Prohibit, Receipt, ShieldCheck, SignOut, SquaresFour, Sun, UserCircle, UsersThree, Warning, X, CaretDown,
+  MagnifyingGlass, Moon, Stack, NotePencil, Package, Prohibit, Receipt, ShieldCheck, SignOut, SquaresFour, Sun, UserCircle, UsersThree, Warning, X, CaretDown,
 } from '@phosphor-icons/react';
 import { estadoSigno } from '../lib/clinico.js';
 import { fmtFecha } from '../lib/util.js';
@@ -25,7 +25,7 @@ export const Logo = ({ dark }) => (
 
 /* Íconos: una sola familia (Phosphor, peso regular). Decorativos: el texto del botón da el nombre. */
 const ICONOS = {
-  panel: SquaresFour, residentes: Heart, nueva: NotePencil, asistencia: ClipboardText, dotacion: Package,
+  panel: SquaresFour, residentes: Heart, nueva: NotePencil, asistencia: ClipboardText, dotacion: Package, inventario: Stack,
   entrega: Handshake, sdis: FileText, config: GearSix, admin_usuarios: UsersThree, auditoria: MagnifyingGlass,
   cerrar: X, caret: CaretDown, atras: ArrowLeft, refrescar: ArrowClockwise, perfil: UserCircle, salir: SignOut, mas: DotsThree,
 };
@@ -159,7 +159,7 @@ export const RejillaRangos = ({ claves, rangos, valores, onCambio, invalido }) =
 /* Sello de integridad: solo se muestra si la nota realmente tiene hash del servidor */
 export const SelloNota = ({ hash }) => (hash ? <span className="badge-hash" title="Hash SHA-256 encadenado calculado por el servidor">#{hash.slice(0, 12)}</span> : null);
 
-export const SdisHead = ({ titulo, sede, jornada, fecha, extra }) => (
+export const SdisHead = ({ titulo, sede, jornada, fecha, periodo, extra }) => (
   <>
     <div className="sdis-head">
       <div className="t">
@@ -168,7 +168,7 @@ export const SdisHead = ({ titulo, sede, jornada, fecha, extra }) => (
       </div>
       <div className="codigo">
         <div><b>Código:</b> FOR-PSS-729</div><div><b>Versión:</b> 1</div>
-        <div><b>Fecha:</b> Memo I2023036946 - 20/03/2023</div><div><b>Página:</b> 1 de 1</div>
+        <div><b>Fecha:</b> Memo I2026008837 - 20/03/2026</div><div><b>Página:</b> ver pie de página</div>
       </div>
     </div>
     <div className="sdis-sub">Clasificación: Información Pública Reservada</div>
@@ -176,7 +176,7 @@ export const SdisHead = ({ titulo, sede, jornada, fecha, extra }) => (
       <span><b>SERVICIO:</b> Centro de Protección Social - Persona Mayor</span>
       <span><b>UNIDAD OPERATIVA:</b> {sede.nombre}</span>
       {jornada && <span><b>JORNADA:</b> {jornada === 'dia' ? 'DÍA [X]   NOCHE [ ]' : 'DÍA [ ]   NOCHE [X]'}</span>}
-      <span><b>FECHA:</b> {fmtFecha(fecha)}</span>
+      <span><b>{periodo ? 'PERIODO' : 'FECHA'}:</b> {periodo || fmtFecha(fecha)}</span>
       {extra}
     </div>
     <div className="sdis-titulo">{titulo}</div>

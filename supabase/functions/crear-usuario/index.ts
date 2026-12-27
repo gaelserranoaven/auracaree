@@ -1,4 +1,5 @@
 // DESPLEGADA el 02-oct-2026 en el proyecto `auracare` (verify_jwt activo).
+// CAMBIOS DEL 26-dic-2026 SIN DESPLEGAR: localhost:3000 entre los orígenes y motivo de los fallos en el registro (sin datos personales).
 // crear-usuario: el SuperAdmin crea una cuenta activa con clave temporal.
 // - Solo responde a un SuperAdmin activo (se verifica con su propio JWT, no con datos del cliente).
 // - La clave temporal se genera aquí, se devuelve UNA vez y no se guarda en ningún lado fuera de Supabase Auth.
@@ -8,7 +9,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ROLES = ['auxiliar', 'superadmin', 'admin_sede', 'admin_turno', 'auditor', 'medico', 'profesional'];
 const JORNADAS = ['ambos', 'dia', 'noche'];
-const ORIGENES = ['https://gaelserranoaven.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000'];
+const ORIGENES = ['https://gaelserranoaven.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000', 'http://localhost:3000'];
 
 const cors = (origen: string | null) => ({
   'Access-Control-Allow-Origin': origen && ORIGENES.includes(origen) ? origen : ORIGENES[0],
@@ -73,6 +74,7 @@ Deno.serve(async (req) => {
     email, password: clave, email_confirm: true, user_metadata: { nombre },
   });
   if (errCrear || !creado?.user) {
+    console.error('crear-usuario: alta en Auth', errCrear?.status, errCrear?.code);
     const msg = /already|registered|exists/i.test(errCrear?.message ?? '') ? 'Ya existe una cuenta con ese correo' : 'No se pudo crear la cuenta';
     return responder(400, { error: msg });
   }
@@ -82,6 +84,7 @@ Deno.serve(async (req) => {
     .update({ nombre, rol_id: rolId, sede_id: sedeId, jornada_permitida: jornada, estado: 'activo', debe_cambiar_clave: true })
     .eq('id', creado.user.id).select().single();
   if (errPerfil || !perfil) {
+    console.error('crear-usuario: activar perfil', errPerfil?.code);
     await servicio.auth.admin.deleteUser(creado.user.id);
     return responder(500, { error: 'No se pudo activar el perfil; la cuenta no se creó' });
   }

@@ -141,3 +141,36 @@ test('app instalable: aviso de versión con botón, instalar en Mi perfil y paso
   assert.match(html.instalarIOS, /inicia sesión otra vez/);
   assert.doesNotMatch(html.instalarIOS, /<button/, 'en iPhone no hay botón: se instala desde Safari');
 });
+test('asistencia: asistió o no asistió; nadie firma en pantalla y lo antiguo no se vuelve ausencia', () => {
+  for (const h of [html.asistencia, html.asistenciaNueva]) {
+    assert.match(h, />Asistió<\/button>/); assert.match(h, />No asistió<\/button>/);
+    assert.doesNotMatch(h, /Firma Electrónica|>No firma</);
+  }
+  assert.match(html.asistencia, /<td>SÍ<\/td><td class="sdis-firma"><\/td><td>No firmó: Se niega a firmar<\/td>/); // registro 'no_firma' anterior
+  assert.match(html.asistenciaNueva, /<td>NO<\/td><td class="sdis-firma"><\/td><td>Cita médica<\/td>/);
+  assert.match(html.dashboardFalta, /<div class="val">0</, 'quien no asistió no cuenta como asistencia');
+  assert.match(html.dashboardFalta, /1 no asisti/);
+});
+
+test('las listas desplegables son propias: no queda ninguna lista nativa en estas pantallas', () => {
+  for (const k of ['admin', 'asistenciaNueva', 'dotacion', 'inventario']) {
+    assert.doesNotMatch(html[k], /<select/, k);
+    assert.match(html[k], /aria-haspopup="listbox"/, k);
+  }
+});
+
+test('dotación se exporta en el formato de la Sección 1, con el encabezado vigente', () => {
+  assert.match(html.dotacion, /Exportar Sección/);
+  assert.match(html.dotacion, /SECCIÓN 1\. REGISTRO ENTREGA DE ELEMENTOS ASEO Y PRENDAS/);
+  assert.match(html.dotacion, /Memo I2026008837 - 20\/03\/2026/);
+});
+
+test('inventario: avisa lo que se agota y no se cae si falta la migración', () => {
+  assert.match(html.inventario, /Por agotarse<\/span>/);
+  assert.match(html.inventario, /Sin control<\/span>/);
+  assert.match(html.inventarioSinMigrar, /migración 08/);
+});
+
+test('crear usuario: el botón nunca queda deshabilitado sin explicación', () => {
+  assert.match(html.admin, /<button class="btn btn-primary">Crear cuenta<\/button>/);
+});

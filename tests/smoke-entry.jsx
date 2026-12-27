@@ -9,6 +9,8 @@ import { Ficha } from '../src/components/Ficha.jsx';
 import { NuevaNota } from '../src/components/NuevaNota.jsx';
 import { Asistencia } from '../src/components/Asistencia.jsx';
 import { Dotacion } from '../src/components/Dotacion.jsx';
+import { Inventario } from '../src/components/Inventario.jsx';
+import { PedirCodigo, SegundoFactor } from '../src/components/SegundoFactor.jsx';
 import { EntregaTurno } from '../src/components/EntregaTurno.jsx';
 import { RegistroSdis } from '../src/components/RegistroSdis.jsx';
 import { Config } from '../src/components/Config.jsx';
@@ -61,6 +63,13 @@ const pantallas = {
   nuevaNotaPsicosocial: <NuevaNota sede={sede} residentes={res} presel="r1" config={cfg} uid="u3" psicosocial onGuardar={noop} />,
   asistencia: <Asistencia sede={sede} residentes={res} asistencias={asistencias} actividades={actividades} puedeEditar onMarcar={noop} onCrearActividad={noop} onParticipacion={noop} />,
   dotacion: <Dotacion sede={sede} residentes={res} entregas={entregas} pertenencias={pertenencias} elementos={elementos} puedeEditar onEntrega={noop} onPertenencia={noop} onDevolucion={noop} />,
+  asistenciaNueva: <Asistencia sede={sede} residentes={res} asistencias={{ [`s1|${hoy}|r1`]: { id: 'x', estado: 'no_asistio', motivo: 'Cita médica' } }} actividades={actividades} puedeEditar onMarcar={noop} onCrearActividad={noop} onParticipacion={noop} />,
+  dashboardFalta: <Dashboard sede={sede} residentes={res} notas={[]} alertas={[]} asistencias={{ [`s1|${hoy}|r1`]: { id: 'x', estado: 'no_asistio', motivo: '' } }} turnos={[]} onAtender={noop} irFicha={noop} />,
+  inventario: <Inventario sede={sede} elementos={[...elementos, { key: 'GUANTES', nombre: 'Guantes', regla: 'Insumo', enDotacion: false }]} puedeCrearElemento onCargar={noop} onSuscribir={noop}
+    inicial={{ existencias: [{ id: 's1|DESODORANTE', sedeId: 's1', elemento: 'DESODORANTE', existencias: 2, minimo: 5 }], movimientos: [{ id: 'm1', elemento: 'DESODORANTE', tipo: 'entrega', cantidad: 1, saldo: 2, motivo: '', quien: 'Claudia', createdAt: '2026-09-26T12:10:00Z' }] }} />,
+  inventarioSinMigrar: <Inventario sede={sede} elementos={elementos} onCargar={noop} onSuscribir={noop} inicial={null} />,
+  pedirCodigo: <PedirCodigo onVerificar={noop} onSalir={noop} />,
+  segundoFactor: <SegundoFactor recomendado onEstado={noop} onIniciar={noop} onConfirmar={noop} onQuitar={noop} />,
   entrega: <EntregaTurno sede={sede} residentes={res} notas={notas} alertas={alertas} turnos={turnos} usuario={usuario} puedeFirmar onFirmar={noop} onRecibir={noop} />,
   entregaPorRecibir: <EntregaTurno sede={sede} residentes={res} notas={notas} alertas={alertas} usuario={usuario} puedeFirmar onFirmar={noop} onRecibir={noop}
     turnos={[{ ...turnos[0], id: 't2', firmadoPorId: 'u9', cargo: 'Auxiliar de Enfermería', observaciones: 'Discusión en el comedor entre dos usuarios', createdAt: new Date().toISOString() }]}

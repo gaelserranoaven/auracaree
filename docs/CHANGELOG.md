@@ -2,6 +2,20 @@
 
 ## [Sin publicar]
 
+### Ajustes tras la demostración (2026-12-26)
+Orden para publicar: primero la app, después la migración 08. La app funciona con y sin la migración; Inventario y la lista del equipo se completan al aplicarla.
+- **Listas desplegables propias** (`Selector.jsx`): sede con cupos ocupados, buscador en listas largas, teclado completo y, en celular, una hoja que sube desde abajo.
+- **Asistencia**: "Asistió / No asistió" con motivo. Nadie firma en pantalla; el PDF deja la columna Firma en blanco porque el formato oficial se firma a mano. Los registros anteriores de "firma" y "no firma" cuentan como presentes.
+- **Profesional a cargo**: se elige del equipo de la sede. "Otra persona" queda para talleristas sin cuenta.
+- **Registro SDIS**: rangos clínicos de cada persona y registro mensual consolidado, que dice cuántas notas no lista.
+- **Dotación**: exportación a PDF de las secciones 1 (por mes) y 4.
+- **Inventario** (SuperAdmin y Administrador de Sede): existencias, mínimos, entradas, salidas, bajas y conteo físico. Las entregas descuentan solas y no se puede entregar lo que no hay. Un elemento sin control de existencias se comporta como antes.
+- **Auditoría en lenguaje corriente**: quién, qué y de qué valor a cuál. No muestra datos de salud.
+- **Crear cuenta**: el botón dice qué falta en vez de quedar gris, y el error explica el motivo.
+- **Verificación en dos pasos** opcional en Mi perfil, exigida por la base (aal2) a quien la activa cuando se aplique la migración 08.
+- **Impresos**: las tablas largas ya no se cortan, el pie numera las páginas y el encabezado usa el memorando vigente del formato (20/03/2026).
+- **Migración 08** (`supabase/migrations/08_…sql`), **sin aplicar**: además de lo anterior, bloquea los datos mientras la clave sea temporal, valida rangos clínicos, cierra la lista de lecturas que puede anotar la app, retira permisos sobrantes e indexa las claves foráneas.
+
 ### Pre-lanzamiento, Fase H: app instalable (PWA), probada solo en este computador
 - **AuraCare se puede instalar** como aplicación en Chrome y Edge (computador y Android). En iPhone y iPad, Mi perfil muestra los pasos de Safari. El botón "Instalar AuraCare" está en Mi perfil y en el menú Más.
 - **Lo que queda guardado en cada equipo es solo la carcasa**: código, estilos, fuentes e íconos (17 archivos, unos 880 KB). El service worker (`src/sw.js`) lo genera `build.mjs` desde `tools/sw-plantilla.js` con la lista exacta de `src/dist`.

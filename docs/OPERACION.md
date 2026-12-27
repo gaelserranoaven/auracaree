@@ -92,6 +92,18 @@ Borra sobre `auth.users`, no sobre `perfiles`: así no quedan cuentas de Auth qu
 3. Límites: GitHub puede retrasar el cron varios minutos y **desactiva los workflows programados tras 60 días sin actividad** en el repositorio; se reactivan en la pestaña *Actions*.
 4. Si falla "Supabase Auth" con código `000`, el dominio del proyecto no existe: casi siempre es un **proyecto en pausa** (plan gratuito). *Dashboard → proyecto → Restore project*. La solución de fondo es el plan Pro.
 
+## Publicar los ajustes del 26 de diciembre
+
+1. Publicar la app (unir la rama a `master`) y comprobar que abre.
+2. Aplicar `supabase/migrations/08_inventario_auditoria_y_endurecimiento.sql`. Va en una sola transacción: si algo falla, no cambia nada.
+3. Crear una cuenta de prueba en Usuarios, entrar con la clave temporal y cambiarla.
+4. Registrar un conteo en Inventario y una entrega en Dotación; las existencias deben bajar.
+5. Volver a desplegar la función `crear-usuario` (acepta `localhost:3000` y deja el motivo de los fallos en el registro).
+
+### Alguien perdió el celular de la verificación en dos pasos
+
+Confirma la identidad por un canal conocido. En el panel de Supabase, abre **Authentication → Users**, elige a la persona y retira su factor de MFA. Al entrar de nuevo podrá activarlo en otro celular. Conviene que haya dos SuperAdmin, para que uno pueda ayudar al otro.
+
 ## Respaldos
 
 1. **Plan Pro** de Supabase: respaldos diarios automáticos (*Database → Backups*).

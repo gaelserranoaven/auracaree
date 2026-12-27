@@ -1,4 +1,4 @@
-import { TIPO_LBL, etiquetasRango } from '../lib/clinico.js';
+import { TIPO_LBL, asistio, etiquetasRango, noAsistio } from '../lib/clinico.js';
 import { fmtFechaHora } from '../lib/util.js';
 import { useApp, useAccion, ChipsSignos, SelloNota, TxtJornada } from './ui.jsx';
 
@@ -10,7 +10,10 @@ export const Dashboard = ({ sede, residentes, notas, alertas, asistencias, turno
   const notasHoy = notas.filter((n) => n.fecha === hoy && n.sedeId === sede.id);
   const activas = alertas.filter((a) => a.estado === 'activa' && a.sedeId === sede.id);
   const criticas = activas.filter((a) => a.sev === 'critica').length;
-  const asistieron = activos.filter((r) => asistencias[sede.id + '|' + hoy + '|' + r.id]?.estado).length;
+  const estadoHoy = (r) => asistencias[sede.id + '|' + hoy + '|' + r.id]?.estado;
+  const asistieron = activos.filter((r) => asistio(estadoHoy(r))).length;
+  const faltaron = activos.filter((r) => noAsistio(estadoHoy(r))).length;
+  const sinMarcar = activos.length - asistieron - faltaron;
   const nombreDe = (id) => { const r = residentes.find((x) => x.id === id); return r ? r.nombres + ' ' + r.apellidos : 'Jornada (general)'; };
   const ultimoTurno = turnos.find((t) => t.sedeId === sede.id);
 
@@ -21,7 +24,7 @@ export const Dashboard = ({ sede, residentes, notas, alertas, asistencias, turno
           <div className="val">{activos.length}</div><div className="sub">de {sede.cupos} cupos</div></div>
         <div className="kpi"><div className="lbl">Asistencia de hoy</div>
           <div className="val">{asistieron}<span style={{ fontSize: '16px', color: 'var(--texto-2)' }}>/{activos.length}</span></div>
-          <div className="sub">registradas en Sección 5</div></div>
+          <div className="sub">{sinMarcar ? `${sinMarcar} sin marcar` : faltaron ? `${faltaron} no asistieron` : 'todas marcadas'}{sinMarcar > 0 && faltaron > 0 ? ` · ${faltaron} no asistieron` : ''}</div></div>
         <div className="kpi"><div className="lbl">Notas registradas hoy</div>
           <div className="val">{notasHoy.length}</div><div className="sub">jornada {jornada === 'dia' ? 'día' : 'noche'} en curso</div></div>
         <div className="kpi"><div className="lbl">Alertas activas</div>

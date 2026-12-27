@@ -1,40 +1,68 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Eye, PencilSimple, Plus } from '@phosphor-icons/react';
 import { IconoAviso } from './ui.jsx';
-import { useEffect, useState } from 'react';
-import { fmtFechaHora } from '../lib/util.js';
+import { Selector } from './Selector.jsx';
+import { TZ, fmtFecha, hoyBogota } from '../lib/util.js';
+import { describirEvento } from '../lib/auditoria.js';
 
-const ACCIONES = { insert: 'Creó', update: 'Modificó', ver_ficha: 'Consultó ficha', imprimir_sdis: 'Exportó Sección 6' };
-const TABLAS = { perfiles: 'usuario', residentes: 'residente', sedes: 'sede', config_sedes: 'configuración', rangos_clinicos: 'rango clínico', elementos_dotacion: 'regla de dotación' };
+const ICONO = { lectura: Eye, alta: Plus, cambio: PencilSimple };
+const TIPOS = [['todo', 'Todo'], ['cambio', 'Cambios'], ['alta', 'Registros nuevos'], ['lectura', 'Consultas y exportaciones']];
+const hora = (ts) => new Date(ts).toLocaleTimeString('es-CO', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true });
 
-export const Auditoria = ({ nombresPorId, sedes, onCargar }) => {
+export const Auditoria = ({ nombresPorId, sedes, residentes = [], elementos = [], onCargar }) => {
   const [filas, setFilas] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => { onCargar().then(setFilas, (e) => setError(e.message)); }, []);
-  const sedeNombre = (id) => (sedes.find((s) => s.id === id) || {}).nombre || id || '-';
+  const [tipo, setTipo] = useState('todo');
+  const [quien, setQuien] = useState('');
+  useEffect(() => { onCargar().then(setFilas, (e) => setError(e.message)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const eventos = useMemo(() => (filas || []).map((a) => ({ a, ...describirEvento(a, { nombres: nombresPorId, sedes, residentes, elementos }) })), [filas, nombresPorId, sedes, residentes, elementos]);
+  const personas = [...new Set(eventos.map((e) => e.quien))].sort((x, y) => x.localeCompare(y, 'es'));
+  const visibles = eventos.filter((e) => (tipo === 'todo' || e.tono === tipo) && (!quien || e.quien === quien));
+  const hoy = hoyBogota(); const ayer = hoyBogota(new Date(Date.now() - 864e5));
+  const dias = []; visibles.forEach((e) => { const f = hoyBogota(new Date(e.a.createdAt)); if (dias.at(-1)?.f !== f) dias.push({ f, lista: [] }); dias.at(-1).lista.push(e); });
+  const sedeDe = (id) => (sedes.find((s) => s.id === id) || {}).nombre;
 
   return (
     <div className="panel">
-      <div className="panel-head"><h3>Registro de auditoría (últimos 200 eventos)</h3></div>
-      <div className="panel-body tabla-scroll">
-        <div className="nota-aviso" style={{ marginTop: 0, marginBottom: '12px' }}><IconoAviso t="registro" /><span>Registro inalterable de accesos a fichas clínicas, cambios de permisos, altas de personas mayores y cambios de configuración. No incluye contenido clínico.</span></div>
+      <div className="panel-head"><h3>Quién hizo qué</h3><span className="panel-sub">Los últimos 200 movimientos</span></div>
+      <div className="panel-body">
+        <div className="nota-aviso" style={{ marginTop: 0, marginBottom: '14px' }}><IconoAviso t="registro" /><span>Aquí queda quién cambió, registró, consultó o exportó información. Nadie puede editar ni borrar esta lista desde AuraCare. Los datos de salud no se muestran: solo se dice cuál cambió.</span></div>
         {error && <div className="vacio">{error}</div>}
         {!filas && !error && <div className="vacio">Cargando…</div>}
         {filas && (
-          <table className="op">
-            <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Sede</th><th>Detalle</th></tr></thead>
-            <tbody>
-              {filas.map((a) => (
-                <tr key={a.id}>
-                  <td className="mono" style={{ whiteSpace: 'nowrap' }}>{fmtFechaHora(a.createdAt)}</td>
-                  <td>{a.userId ? (nombresPorId[a.userId] || 'Usuario ' + a.userId.slice(0, 8)) : 'Sistema'}</td>
-                  <td>{ACCIONES[a.accion] || a.accion}{a.tabla && TABLAS[a.tabla] ? ' ' + TABLAS[a.tabla] : ''}</td>
-                  <td>{sedeNombre(a.sedeId)}</td>
-                  <td style={{ fontSize: '12px', color: 'var(--texto-2)', maxWidth: '320px', wordBreak: 'break-word' }}>{a.detalle && Object.keys(a.detalle).length ? JSON.stringify(a.detalle) : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <div className="u-filtros aud-filtros">
+              <div className="u-chips" role="group" aria-label="Filtrar por tipo">{TIPOS.map(([k, l]) => <button key={k} type="button" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{l}</button>)}</div>
+              <div className="aud-quien"><Selector etiqueta="Persona" titulo="Persona" value={quien} onChange={setQuien} opciones={[{ value: '', label: 'Todas las personas' }, ...personas.map((p) => ({ value: p, label: p }))]} /></div>
+            </div>
+            {dias.map((d) => (
+              <section key={d.f}>
+                <h4 className="aud-dia">{d.f === hoy ? 'Hoy' : d.f === ayer ? 'Ayer' : fmtFecha(d.f)}</h4>
+                <ul className="aud-lista">
+                  {d.lista.map(({ a, quien: q, frase, cambios, sinValor, tono }) => {
+                    const I = ICONO[tono];
+                    return (
+                      <li key={a.id}>
+                        <span className={'aud-ico ' + tono}><I aria-hidden="true" /></span>
+                        <div className="aud-txt">
+                          <p><b>{q}</b> {frase}.</p>
+                          {(cambios.length > 0 || sinValor.length > 0) && (
+                            <ul className="aud-cambios">
+                              {cambios.map((c, i) => <li key={i}><span>{c.campo}:</span> {c.antes !== null && <><s>{c.antes}</s><ArrowRight aria-label="cambió a" className="ico-txt" /></>}<b>{c.despues}</b></li>)}
+                              {sinValor.length > 0 && <li><span>{cambios.length ? 'También cambió' : 'Cambió'}:</span> {sinValor.join(', ')}</li>}
+                            </ul>
+                          )}
+                          <small>{hora(a.createdAt)}{sedeDe(a.sedeId) ? ' · ' + sedeDe(a.sedeId) : ''}</small>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+            {visibles.length === 0 && <div className="vacio">{filas.length ? 'Nada coincide con estos filtros.' : 'Todavía no hay movimientos.'}</div>}
+          </>
         )}
-        {filas && filas.length === 0 && <div className="vacio">Sin eventos registrados.</div>}
       </div>
     </div>
   );

@@ -14,6 +14,9 @@ import { Ficha } from './components/Ficha.jsx';
 import { NuevaNota, hayBorrador, borrarBorrador } from './components/NuevaNota.jsx';
 import { Asistencia } from './components/Asistencia.jsx';
 import { Dotacion } from './components/Dotacion.jsx';
+import { Inventario } from './components/Inventario.jsx';
+import { Selector } from './components/Selector.jsx';
+import { PedirCodigo, SegundoFactor } from './components/SegundoFactor.jsx';
 import { EntregaTurno } from './components/EntregaTurno.jsx';
 import { RegistroSdis } from './components/RegistroSdis.jsx';
 import { Config } from './components/Config.jsx';
@@ -38,7 +41,7 @@ const AvisoInactividad = ({ limite, onSeguir }) => {
 };
 const TITULOS = {
   panel: 'Panel general', residentes: 'Personas mayores', ficha: 'Ficha clínica', nueva: 'Nueva nota', asistencia: 'Asistencia y actividades',
-  dotacion: 'Dotación de elementos', entrega: 'Entrega de turno', sdis: 'Registro SDIS FOR-PSS-729', config: 'Configuración',
+  dotacion: 'Dotación de elementos', inventario: 'Inventario', entrega: 'Entrega de turno', sdis: 'Registro SDIS FOR-PSS-729', config: 'Configuración',
   admin_usuarios: 'Gestión de usuarios', auditoria: 'Auditoría', perfil: 'Mi perfil',
 };
 
@@ -49,7 +52,7 @@ const porFecha = (a, b) => (a.createdAt || '').localeCompare(b.createdAt || '');
 class ErrorCuenta extends Error {}
 
 export const App = () => {
-  const [pantalla, setPantalla] = useState('cargando'); // cargando | login | cambiar_clave | app | error
+  const [pantalla, setPantalla] = useState('cargando'); // cargando | login | codigo | cambiar_clave | app | error
   const [errorCarga, setErrorCarga] = useState('');
   const [view, setView] = useState('panel');
   const [navStack, setNavStack] = useState(['panel']);
@@ -130,6 +133,7 @@ export const App = () => {
   }, []);
 
   const iniciarApp = useCallback(async (userId) => {
+    if (await api.faltaCodigo()) { setPantalla('codigo'); return; } // contraseña correcta; falta el segundo paso
     const p = await api.cargarMiPerfil(userId);
     if (!p) { await api.cerrarSesion(); throw new ErrorCuenta('Tu cuenta no tiene perfil. Solicita acceso de nuevo.'); }
     if (p.estado === 'pendiente') { await api.cerrarSesion(); throw new ErrorCuenta('Tu cuenta está pendiente de aprobación por un Administrador.'); }
@@ -275,6 +279,9 @@ export const App = () => {
         throw e;
       }
     },
+    // Sin la migración 08 la base no entrega el equipo: el SuperAdmin ya tiene la lista; los demás eligen "Otra persona"
+    equipo: async (sid) => (await api.cargarEquipo(sid)) || perfiles.filter((p) => p.sedeId === sid && p.estado === 'activo' && !['superadmin', 'auditor'].includes(p.rolId)).map((p) => ({ id: p.id, nombre: p.nombre, rolId: p.rolId, sinEnlace: true })),
+    crearElemento: async (f) => { const e = await api.crearElemento(f); setElementos((l) => [...l, e]); return e; },
     crearActividad: async (f) => { const a = await api.crearActividad(sedeId, f); setActividades((p) => upsert(p, a)); },
     participacion: async (act, personaId) => {
       const nueva = { ...act.participacion, [personaId]: !act.participacion[personaId] };
@@ -332,9 +339,13 @@ export const App = () => {
     if (pantalla === 'cambiar_clave' && perfil) {
       return <CambioClave nombre={perfil.nombre} onSalir={() => logout()} onCambiar={async (clave) => {
         await api.cambiarPassword(clave);
-        const p = await api.actualizarPerfil(perfil.id, { debeCambiarClave: false });
-        setPerfil(p); setPantalla('app'); avisar('Contraseña creada. Bienvenido a AuraCare');
+        await api.actualizarPerfil(perfil.id, { debeCambiarClave: false });
+        // Con la clave temporal la base no entrega datos: se cargan ahora, ya con acceso completo
+        await iniciarApp(perfil.id); avisar('Contraseña creada. Bienvenido a AuraCare');
       }} />;
+    }
+    if (pantalla === 'codigo') {
+      return <PedirCodigo onSalir={() => logout()} onVerificar={async (codigo) => { await api.verificarCodigo(codigo); marcarActividad(); await iniciarApp((await api.sesionActual()).user.id); }} />;
     }
     if (pantalla === 'login') {
       return (
@@ -370,7 +381,7 @@ export const App = () => {
     // Una sola lista de destinos: menú lateral en escritorio, barra inferior + hoja "Más" en celular
     const destinos = [
       ['panel', 'Panel general', 'Panel'], ['residentes', 'Personas mayores', 'Personas'], ['nueva', 'Nueva nota', 'Nota'],
-      ['asistencia', 'Asistencia', 'Asistencia'], ['dotacion', 'Dotación', 'Dotación'], ['entrega', 'Entrega de turno', 'Turno'],
+      ['asistencia', 'Asistencia', 'Asistencia'], ['dotacion', 'Dotación', 'Dotación'], ['inventario', 'Inventario', 'Inventario'], ['entrega', 'Entrega de turno', 'Turno'],
       ['sdis', 'Registro SDIS', 'SDIS'], ['config', 'Configuración', 'Ajustes'], ['admin_usuarios', 'Usuarios', 'Usuarios'], ['auditoria', 'Auditoría', 'Auditoría'],
     ].filter(([id]) => puedeVer(id));
     const esActivo = (id) => vista === id || (id === 'residentes' && vista === 'ficha');
@@ -390,13 +401,8 @@ export const App = () => {
               <span className="sede-tag-v34"><span className="sede-live-dot"></span>Sede Operativa</span>
               <span className="sede-cupos-v34">{resSede.filter((r) => r.estado === 'activo').length}/{sede.cupos} cupos</span>
             </div>
-            <div className="sede-select-wrapper">
-              <span className="sede-select-vis" aria-hidden="true"><span className="sede-clamp">{sede.nombre}</span></span>
-              <select className="sede-select-v34" aria-label="Sede" value={sede.id} disabled={sedesActivas.length < 2} onChange={(e) => { setSedeId(e.target.value); navegarA('panel'); }}>
-                {sedesActivas.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-              </select>
-              <span className="sede-select-arrow" aria-hidden="true"><Icono n="caret" /></span>
-            </div>
+            <Selector etiqueta="Sede" titulo="Cambiar de sede" variante="barra" value={sede.id} disabled={sedesActivas.length < 2} onChange={(id) => { setSedeId(id); navegarA('panel'); }}
+              opciones={sedesActivas.map((s) => { const n = residentes.filter((x) => x.sedeId === s.id && x.estado === 'activo').length; return { value: s.id, label: s.nombre, detalle: `${n} de ${s.cupos} cupos`, medida: s.cupos ? n / s.cupos : 0 }; })} />
           </div>
 
           <nav className="nav" aria-label="Navegación principal">
@@ -449,16 +455,21 @@ export const App = () => {
           {vista === 'nueva' && <NuevaNota key={preselNota || 'nueva'} sede={sede} residentes={resSede.filter((r) => r.estado === 'activo')} presel={preselNota} config={cfg} uid={perfil.id} psicosocial={esPsicosocial(rolId)} onGuardar={guardarNota} />}
 
           {vista === 'asistencia' && <Asistencia sede={sede} residentes={resSede} asistencias={asistencias} actividades={actividades} puedeEditar={puede(rolId, 'asistencia')}
-            onMarcar={acciones.marcarAsistencia} onCrearActividad={acciones.crearActividad} onParticipacion={acciones.participacion} />}
+            onMarcar={acciones.marcarAsistencia} onCrearActividad={acciones.crearActividad} onParticipacion={acciones.participacion} onCargarEquipo={acciones.equipo}
+            onImprimir={(sid, fecha) => api.auditarLectura('imprimir_asistencia', null, fecha, sid)} />}
 
           {vista === 'dotacion' && <Dotacion sede={sede} residentes={resSede} entregas={entregas} pertenencias={pertenencias} elementos={elementos} puedeEditar={puede(rolId, 'dotacion')}
-            onEntrega={acciones.entrega} onPertenencia={acciones.pertenencia} onDevolucion={acciones.devolucion} />}
+            onEntrega={acciones.entrega} onPertenencia={acciones.pertenencia} onDevolucion={acciones.devolucion} onCargarMes={api.cargarEntregasMes}
+            onImprimir={(accion, sid, periodo) => api.auditarLectura(accion, null, periodo, sid)} />}
+
+          {vista === 'inventario' && <Inventario sede={sede} elementos={elementos} puedeCrearElemento={puede(rolId, 'elementosInventario')} onCargar={api.cargarInventario} onMover={api.moverInventario} onMinimo={api.fijarMinimo}
+            onCrearElemento={acciones.crearElemento} onSuscribir={api.suscribir} onImprimir={(sid, fecha) => api.auditarLectura('imprimir_inventario', null, fecha, sid)} />}
 
           {vista === 'entrega' && <EntregaTurno sede={sede} residentes={resSede} notas={notas} alertas={alertas} turnos={turnos} recepciones={recepciones} usuario={perfil}
             puedeFirmar={puede(rolId, 'turno')} onFirmar={acciones.firmarTurno} onRecibir={acciones.recibirTurno} />}
 
-          {vista === 'sdis' && <RegistroSdis sede={sede} residentes={resSede} onCargarDia={api.cargarNotasDia} onVerificar={api.verificarCadena}
-            onImprimir={(sid, fecha) => api.auditarLectura('imprimir_sdis', 'notas', fecha, sid)} />}
+          {vista === 'sdis' && <RegistroSdis sede={sede} residentes={resSede} onCargarDia={api.cargarNotasDia} onCargarMes={api.cargarNotasMes} onVerificar={api.verificarCadena}
+            onImprimir={(accion, sid, periodo) => api.auditarLectura(accion, 'notas', periodo, sid)} />}
 
           {vista === 'config' && <Config sedes={sedes} sede={sede} config={cfg} residentes={residentes} puedeConfig={puede(rolId, 'config')} esSuper={puede(rolId, 'rangosGlobales')}
             onToggle={acciones.toggleConfig} onCrearSede={acciones.crearSede} onActualizarSede={acciones.actualizarSede} onGuardarRango={acciones.guardarRango}
@@ -466,10 +477,11 @@ export const App = () => {
 
           {vista === 'admin_usuarios' && rolId === 'superadmin' && <AdminUsuarios perfiles={perfiles} sedes={sedes} jornadaActual={jornada} miId={perfil.id} onActualizar={acciones.actualizarPerfil} onCrear={acciones.crearUsuario} />}
 
-          {vista === 'auditoria' && <Auditoria nombresPorId={nombresPorId} sedes={sedes} onCargar={api.cargarAuditoria} />}
+          {vista === 'auditoria' && <Auditoria nombresPorId={nombresPorId} sedes={sedes} residentes={residentes} elementos={elementos} onCargar={api.cargarAuditoria} />}
 
           {vista === 'perfil' && <PerfilUsuario usuario={perfil} rol={rol} sede={sedes.find((s) => s.id === perfil.sedeId)} onLogout={pedirSalida}
             onActualizarNombre={acciones.actualizarNombre} onCambiarPassword={api.cambiarPassword}>
+            <SegundoFactor recomendado={['superadmin', 'admin_sede', 'medico'].includes(rolId)} onEstado={api.factorActivo} onIniciar={api.iniciarSegundoFactor} onConfirmar={api.verificarCodigo} onQuitar={api.quitarSegundoFactor} />
             <InstalarApp puedeInstalar={pwa.puedeInstalar} ios={pwa.ios} onInstalar={instalarApp} />
           </PerfilUsuario>}
         </main>

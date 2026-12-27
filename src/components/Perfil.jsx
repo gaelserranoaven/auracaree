@@ -12,6 +12,7 @@ export const PerfilUsuario = ({ usuario, rol, sede, onLogout, onActualizarNombre
   const [ocupado, ejecutar] = useAccion();
   useEffect(() => setNombre(usuario.nombre), [usuario.id, usuario.nombre]);
 
+  const puedeNombre = usuario.rolId === 'superadmin';
   const guardarNombre = () => ejecutar(async () => { await onActualizarNombre(nombre.trim()); avisar('Nombre actualizado'); });
   const errP = p1 ? errorPassword(p1) : null;
   const cambiarPass = () => ejecutar(async () => {
@@ -39,14 +40,15 @@ export const PerfilUsuario = ({ usuario, rol, sede, onLogout, onActualizarNombre
           <div className="form-grid">
             <div className="field full">
               <label htmlFor="perfil-nombre">Nombre mostrado</label>
-              <input id="perfil-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength="80" />
+              <input id="perfil-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength="80" disabled={!puedeNombre} style={puedeNombre ? undefined : { background: 'var(--superficie-3)' }} />
+              {!puedeNombre && <p className="form-ayuda" style={{ marginTop: '6px' }}>Este nombre firma tus notas. Si está mal escrito, pide a un administrador que lo corrija en Usuarios.</p>}
             </div>
             <div className="field"><label>Unidad Operativa Asignada</label><input value={sede ? sede.nombre : 'Sin sede'} disabled style={{ background: 'var(--superficie-3)' }} /></div>
             <div className="field"><label>Horario Autorizado</label><input value={jornadaTxt} disabled style={{ background: 'var(--superficie-3)' }} /></div>
           </div>
-          <div className="form-foot">
-            <button className="btn btn-primary" disabled={ocupado || !nombre.trim() || nombre.trim() === usuario.nombre} onClick={guardarNombre}>Guardar Nombre</button>
-          </div>
+          {puedeNombre && <div className="form-foot">
+            <button className="btn btn-primary" disabled={ocupado || !nombre.trim() || nombre.trim() === usuario.nombre} onClick={guardarNombre}>Guardar nombre</button>
+          </div>}
         </div>
       </div>
 

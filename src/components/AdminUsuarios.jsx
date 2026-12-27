@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { ROLES } from '../lib/clinico.js';
 import { correoValido, fmtFechaHora } from '../lib/util.js';
 import { useApp, useAccion, TxtJornada, IconoAviso } from './ui.jsx';
+import { Selector } from './Selector.jsx';
 
 const JORNADAS = [['ambos', 'Día y Noche'], ['dia', 'Solo Día'], ['noche', 'Solo Noche']];
 const JORNADA_LBL = Object.fromEntries(JORNADAS);
@@ -15,22 +16,18 @@ const CamposAcceso = ({ v, set, sedes, bloquearRol }) => {
     <div className="u-campos">
       <div className="field">
         <label htmlFor={id + 'r'}>Rol</label>
-        <select id={id + 'r'} value={v.rolId} disabled={bloquearRol} onChange={(e) => set({ ...v, rolId: e.target.value })}>
-          {ROLES.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
-        </select>
+        <Selector id={id + 'r'} etiqueta="Rol" titulo="Rol" value={v.rolId} disabled={bloquearRol} onChange={(x) => set({ ...v, rolId: x })}
+          opciones={ROLES.map((r) => ({ value: r.id, label: r.nombre, detalle: r.desc }))} />
       </div>
       <div className="field">
         <label htmlFor={id + 's'}>Sede</label>
-        <select id={id + 's'} value={v.sedeId || ''} onChange={(e) => set({ ...v, sedeId: e.target.value })}>
-          <option value="">Sin sede</option>
-          {sedes.filter((s) => s.activa || s.id === v.sedeId).map((s) => <option key={s.id} value={s.id}>{s.nombre}{s.activa ? '' : ' (suspendida)'}</option>)}
-        </select>
+        <Selector id={id + 's'} etiqueta="Sede" titulo="Sede" value={v.sedeId || ''} onChange={(x) => set({ ...v, sedeId: x })}
+          opciones={[{ value: '', label: 'Sin sede' }, ...sedes.filter((s) => s.activa || s.id === v.sedeId).map((s) => ({ value: s.id, label: s.nombre, detalle: s.activa ? undefined : 'Suspendida' }))]} />
       </div>
       <div className="field">
         <label htmlFor={id + 'j'}>Jornada autorizada</label>
-        <select id={id + 'j'} value={v.jornadaPermitida} onChange={(e) => set({ ...v, jornadaPermitida: e.target.value })}>
-          {JORNADAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
+        <Selector id={id + 'j'} etiqueta="Jornada autorizada" titulo="Jornada autorizada" value={v.jornadaPermitida} onChange={(x) => set({ ...v, jornadaPermitida: x })}
+          opciones={JORNADAS.map(([value, label]) => ({ value, label }))} />
       </div>
     </div>
   );
@@ -47,11 +44,17 @@ const NuevoUsuario = ({ sedes, onCrear }) => {
   const [ocupado, ejecutar] = useAccion();
   const { avisar } = useApp();
   const emailOk = correoValido(v.email);
-  const listo = v.nombre.trim().length >= 3 && emailOk && (v.sedeId || v.rolId === 'superadmin');
+  const [intento, setIntento] = useState(false);
+  const [fallo, setFallo] = useState('');
+  // El botón nunca queda gris sin explicación: si falta algo, se dice qué
+  const faltan = [v.nombre.trim().length < 3 && 'el nombre completo', !emailOk && (v.email ? 'un correo válido' : 'el correo'), !v.sedeId && v.rolId !== 'superadmin' && 'la sede'].filter(Boolean);
 
   const crear = () => ejecutar(async () => {
-    const r = await onCrear(v);
-    setCreado(r); setCopiado(false); setV(vacio);
+    setFallo('');
+    if (faltan.length) { setIntento(true); return; }
+    let r;
+    try { r = await onCrear(v); } catch (e) { setFallo(e.message); return; }
+    setCreado(r); setCopiado(false); setV(vacio); setIntento(false);
     avisar(`Cuenta de ${r.perfil.nombre} creada`);
   });
   const copiar = async () => {
@@ -79,7 +82,9 @@ const NuevoUsuario = ({ sedes, onCrear }) => {
           {v.email && !emailOk && <div className="u-err">Revisa el correo.</div>}</div>
       </div>
       <CamposAcceso v={v} set={setV} sedes={sedes} />
-      <div className="u-acciones"><button className="btn btn-primary" disabled={!listo || ocupado} onClick={crear}>{ocupado ? 'Creando…' : 'Crear cuenta'}</button></div>
+      {intento && faltan.length > 0 && <div className="nota-aviso rojo" role="alert"><IconoAviso t="error" /><span>Para crear la cuenta falta {faltan.join(', ').replace(/, ([^,]*)$/, ' y $1')}.</span></div>}
+      {fallo && <div className="nota-aviso rojo" role="alert"><IconoAviso t="error" /><span>{fallo} Los datos que escribiste siguen aquí.</span></div>}
+      <div className="u-acciones"><button className="btn btn-primary" disabled={ocupado} onClick={crear}>{ocupado ? 'Creando…' : 'Crear cuenta'}</button></div>
     </div>
   );
 };
@@ -116,6 +121,7 @@ const Solicitud = ({ u, sedes, onActualizar }) => {
 };
 
 const TarjetaUsuario = ({ u, yo, sedes, jornadaActual, onActualizar }) => {
+  const idNombre = useId();
   const [editando, setEditando] = useState(false);
   const [v, setV] = useState(u);
   const [ocupado, ejecutar] = useAccion();
@@ -129,6 +135,8 @@ const TarjetaUsuario = ({ u, yo, sedes, jornadaActual, onActualizar }) => {
   const guardar = () => ejecutar(async () => {
     const parche = {};
     ['rolId', 'sedeId', 'jornadaPermitida'].forEach((k) => { if ((v[k] || null) !== (u[k] || null)) parche[k] = v[k] || null; });
+    if (v.nombre.trim().length < 3) { avisar('Escribe el nombre completo.', 'alerta'); return; }
+    if (v.nombre.trim() !== u.nombre) parche.nombre = v.nombre.trim();
     if (!Object.keys(parche).length) { setEditando(false); return; }
     await onActualizar(u.id, parche);
     setEditando(false);
@@ -150,6 +158,7 @@ const TarjetaUsuario = ({ u, yo, sedes, jornadaActual, onActualizar }) => {
       </div>
       {editando ? (
         <>
+          <div className="field"><label htmlFor={idNombre}>Nombre completo (firma las notas)</label><input id={idNombre} maxLength={80} value={v.nombre} onChange={(e) => setV({ ...v, nombre: e.target.value })} autoComplete="off" /></div>
           <CamposAcceso v={v} set={setV} sedes={sedes} bloquearRol={yo} />
           {yo && <p className="u-nota">No puedes cambiar tu propio rol.</p>}
           <div className="u-acciones">

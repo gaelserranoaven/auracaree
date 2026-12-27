@@ -9,6 +9,9 @@ const ok = ({ data, error }) => {
   return data;
 };
 
+// PostgREST responde así cuando falta una tabla (PGRST205) o una función (PGRST202)
+const sinMigrar = (error) => /^PGRST20[25]$/.test(error?.code || '');
+
 /* ============ Mapeadores fila BD -> objeto de la app ============ */
 export const mSede = (s) => ({ id: s.id, nombre: s.nombre, cupos: s.cupos, activa: s.activa !== false, motivoSuspension: s.motivo_suspension || '', suspendidaEn: s.suspendida_en || null });
 export const mPerfil = (u) => ({ id: u.id, nombre: u.nombre, email: u.email, rolId: u.rol_id, sedeId: u.sede_id, jornadaPermitida: u.jornada_permitida, estado: u.estado, debeCambiarClave: !!u.debe_cambiar_clave, createdAt: u.created_at });
@@ -22,13 +25,15 @@ export const mNota = (n) => ({
 });
 export const mAlerta = (a) => ({ id: a.id, sedeId: a.sede_id, personaId: a.persona_id, parametro: a.parametro, valor: a.valor, sev: a.sev, estado: a.estado, hora: a.hora, notaId: a.nota_id, createdAt: a.created_at });
 export const mAsistencia = (a) => ({ id: a.id, sedeId: a.sede_id, personaId: a.persona_id, fecha: a.fecha, estado: a.estado, motivo: a.motivo || '' });
-export const mActividad = (a) => ({ id: a.id, sedeId: a.sede_id, fecha: a.fecha, nombre: a.nombre, linea: a.linea, profesional: a.profesional, participacion: a.participacion || {} });
+export const mActividad = (a) => ({ id: a.id, sedeId: a.sede_id, fecha: a.fecha, nombre: a.nombre, linea: a.linea, profesional: a.profesional, profesionalId: a.profesional_id || null, participacion: a.participacion || {} });
 export const mEntrega = (e) => ({ id: e.id, sedeId: e.sede_id, personaId: e.persona_id, elemento: e.elemento, cantidad: e.cantidad, fecha: e.fecha, quien: e.quien, obs: e.obs });
 export const mPertenencia = (p) => ({ id: p.id, sedeId: p.sede_id, personaId: p.persona_id, ayudas: p.ayudas, prendas: p.prendas, lenceria: p.lenceria, otros: p.otros, obs: p.obs, fechaRecibo: p.fecha_recibo, estado: p.estado, fechaDev: p.fecha_dev });
 export const mTurno = (t) => ({ id: t.id, sedeId: t.sede_id, jornada: t.jornada, fecha: t.fecha, observaciones: t.observaciones, firmadoPor: t.firmado_por_nombre, firmadoPorId: t.firmado_por, cargo: t.firmado_por_cargo || '', createdAt: t.created_at });
 export const mRecepcion = (r) => ({ id: r.id, entregaId: r.entrega_id, sedeId: r.sede_id, jornada: r.jornada, fecha: r.fecha, observaciones: r.observaciones || '', recibidoPor: r.recibido_por_nombre, recibidoPorId: r.recibido_por, cargo: r.recibido_por_cargo, createdAt: r.created_at });
-export const mElemento = (e) => ({ key: e.key, nombre: e.nombre, regla: e.regla, limPersona: e.lim_persona_mes, limUnidad: e.lim_unidad_mes });
-export const mAuditoria = (a) => ({ id: a.id, userId: a.user_id, accion: a.accion, tabla: a.tabla, registroId: a.registro_id, sedeId: a.sede_id, detalle: a.detalle, createdAt: a.created_at });
+export const mElemento = (e) => ({ key: e.key, nombre: e.nombre, regla: e.regla, limPersona: e.lim_persona_mes, limUnidad: e.lim_unidad_mes, enDotacion: e.en_dotacion !== false });
+export const mAuditoria = (a) => ({ id: a.id, userId: a.user_id, accion: a.accion, tabla: a.tabla, registroId: a.registro_id, sedeId: a.sede_id, detalle: a.detalle, actor: a.actor || '', objeto: a.objeto || '', createdAt: a.created_at });
+export const mExistencia = (i) => ({ id: i.id, sedeId: i.sede_id, elemento: i.elemento, existencias: i.existencias, minimo: i.minimo, actualizadoEn: i.actualizado_en });
+export const mMovimiento = (m) => ({ id: m.id, sedeId: m.sede_id, elemento: m.elemento, tipo: m.tipo, cantidad: m.cantidad, saldo: m.saldo, motivo: m.motivo || '', quien: m.quien, fecha: m.fecha, createdAt: m.created_at });
 
 /* Las listas con tope se piden de la más nueva a la más vieja y se invierten aquí para pintarlas en orden.
    Pedirlas en orden ascendente con `limit` devolvía las más ANTIGUAS y cortaba las recientes sin avisar
@@ -75,6 +80,31 @@ export async function cargarMiPerfil(userId) {
   if (error) throw new Error(mensajeError(error));
   return data ? mPerfil(data) : null;
 }
+
+/* ---- Segundo factor (código de una app como Google Authenticator) ---- */
+// true si la cuenta tiene segundo factor y esta sesión todavía no escribió el código
+export async function faltaCodigo() {
+  const { data, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw new Error(mensajeError(error));
+  return data.nextLevel === 'aal2' && data.currentLevel !== 'aal2';
+}
+export async function factorActivo() {
+  const f = ok(await db.auth.mfa.listFactors());
+  return f.totp.find((x) => x.status === 'verified') || null;
+}
+export async function iniciarSegundoFactor() {
+  // Un intento anterior sin terminar bloquea el nuevo: se retira
+  const previos = ok(await db.auth.mfa.listFactors()).all.filter((x) => x.status !== 'verified');
+  for (const f of previos) await db.auth.mfa.unenroll({ factorId: f.id });
+  const d = ok(await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'AuraCare' }));
+  return { id: d.id, qr: d.totp.qr_code, secreto: d.totp.secret };
+}
+export async function verificarCodigo(codigo, factorId) {
+  const id = factorId || (await factorActivo())?.id;
+  const { error } = await db.auth.mfa.challengeAndVerify({ factorId: id, code: String(codigo).replace(/\D/g, '') });
+  if (error) throw new Error(/invalid|expired/i.test(error.message) ? 'El código no es válido o ya venció. Escribe el que muestra la aplicación ahora.' : mensajeError(error));
+}
+export const quitarSegundoFactor = async (id) => { ok(await db.auth.mfa.unenroll({ factorId: id })); };
 
 /* ============ Carga inicial ============ */
 export async function cargarTodo(perfil, hoy) {
@@ -132,6 +162,24 @@ export async function cargarNotasPersona(personaId) {
 }
 export async function cargarNotasDia(sedeId, fecha) {
   return enOrden(ok(await db.from('notas').select('*').eq('sede_id', sedeId).eq('fecha', fecha).order('seq', { ascending: false }).limit(1000))).map(mNota);
+}
+const finDeMes = (mes) => { const [a, m] = mes.split('-').map(Number); return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10); };
+/* Un mes completo puede pasar del tope de filas por respuesta (1000): se pide por páginas hasta que no quede nada.
+   Si una página falla, falla todo: un informe a medias que parece completo es peor que un error. */
+const PAGINA = 1000;
+async function porPaginas(consulta) {
+  const filas = [];
+  for (let desde = 0; ; desde += PAGINA) {
+    const lote = ok(await consulta().range(desde, desde + PAGINA - 1));
+    filas.push(...lote);
+    if (lote.length < PAGINA) return filas;
+  }
+}
+export async function cargarNotasMes(sedeId, mes) {
+  return (await porPaginas(() => db.from('notas').select('*').eq('sede_id', sedeId).gte('fecha', mes + '-01').lte('fecha', finDeMes(mes)).order('seq'))).map(mNota);
+}
+export async function cargarEntregasMes(sedeId, mes) {
+  return (await porPaginas(() => db.from('entregas').select('*').eq('sede_id', sedeId).gte('fecha', mes + '-01').lte('fecha', finDeMes(mes)).order('created_at').order('id'))).map(mEntrega);
 }
 export async function cargarAsistenciaDia(sedeId, fecha) {
   return ok(await db.from('asistencias').select('*').eq('sede_id', sedeId).eq('fecha', fecha)).map(mAsistencia);
@@ -202,9 +250,18 @@ export async function guardarAsistencia({ sedeId, personaId, fecha, estado, moti
   return mAsistencia(ok(await db.from('asistencias').insert({ id, sede_id: sedeId, persona_id: personaId, fecha, estado, motivo: motivo || '' }).select().single()));
 }
 
-export async function crearActividad(sedeId, { nombre, linea, profesional }) {
+// Equipo de la sede que puede estar a cargo de una actividad (id, nombre y rol; nunca el correo).
+// null = la base todavía no tiene la función (migración 08 sin aplicar).
+export async function cargarEquipo(sedeId) {
+  const { data, error } = await db.rpc('equipo_sede', { p_sede: sedeId });
+  if (error) { if (sinMigrar(error)) return null; throw new Error(mensajeError(error)); }
+  return data.map((p) => ({ id: p.id, nombre: p.nombre, rolId: p.rol_id }));
+}
+
+export async function crearActividad(sedeId, { nombre, linea, profesional, profesionalId }) {
   return mActividad(ok(await db.from('actividades').insert({
     sede_id: sedeId, nombre: limpiar(nombre, 120), linea: limpiar(linea, 120), profesional: limpiar(profesional, 120), participacion: {},
+    ...(profesionalId && { profesional_id: profesionalId }), // el servidor sella el nombre a partir del id
   }).select().single()));
 }
 export async function guardarParticipacion(id, participacion) {
@@ -215,6 +272,26 @@ export async function registrarEntrega(sedeId, { personaId, elemento, cantidad, 
   return mEntrega(ok(await db.from('entregas').insert({
     sede_id: sedeId, persona_id: personaId, elemento, cantidad: Number(cantidad), obs: limpiar(obs, 300) || null,
   }).select().single()));
+}
+
+/* ---- Inventario (SuperAdmin y Administrador de Sede). Las existencias las calcula el servidor. ---- */
+export async function cargarInventario(sedeId) {
+  const [inv, mov] = await Promise.all([
+    db.from('inventario').select('*').eq('sede_id', sedeId),
+    db.from('inventario_movimientos').select('*').eq('sede_id', sedeId).order('created_at', { ascending: false }).limit(100),
+  ]);
+  if (sinMigrar(inv.error) || sinMigrar(mov.error)) return null;
+  return { existencias: ok(inv).map(mExistencia), movimientos: ok(mov).map(mMovimiento) };
+}
+export async function moverInventario(sedeId, { elemento, tipo, cantidad, motivo }) {
+  ok(await db.from('inventario_movimientos').insert({ sede_id: sedeId, elemento, tipo, cantidad: Number(cantidad), motivo: limpiar(motivo, 300) || null }));
+}
+export async function fijarMinimo(id, minimo) {
+  ok(await db.from('inventario').update({ minimo: Number(minimo) }).eq('id', id).select().single());
+}
+export async function crearElemento({ nombre, regla, enDotacion }) {
+  const key = limpiar(nombre, 40).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+  return mElemento(ok(await db.from('elementos_dotacion').insert({ key, nombre: limpiar(nombre, 120), regla: limpiar(regla, 300) || (enDotacion ? 'A necesidad' : 'Insumo de la sede'), en_dotacion: !!enDotacion }).select().single()));
 }
 
 export async function registrarPertenencia(sedeId, { personaId, ayudas, prendas, lenceria, otros, obs }) {
@@ -282,8 +359,11 @@ export async function crearUsuario({ nombre, email, rolId, sedeId, jornadaPermit
     body: { nombre: limpiar(nombre, 80), email: limpiar(email, 254).toLowerCase(), rolId, sedeId: sedeId || null, jornadaPermitida },
   });
   if (error) {
-    let msg = 'No se pudo crear la cuenta.';
-    try { const cuerpo = await error.context.json(); if (cuerpo?.error) msg = cuerpo.error; } catch { if (/fetch|network/i.test(error.message || '')) msg = mensajeError(error); }
+    // Siempre se dice qué pasó: un "no se pudo" sin motivo no le sirve a quien está creando la cuenta
+    const codigo = error.context?.status;
+    let msg = codigo ? `No se pudo crear la cuenta (código ${codigo}). Inténtalo de nuevo; si sigue igual, reporta ese código.`
+      : 'No hubo respuesta del servidor. Revisa tu conexión y que hayas abierto AuraCare desde su dirección oficial.';
+    try { const cuerpo = await error.context.json(); if (cuerpo?.error) msg = cuerpo.error; } catch { /* la respuesta no traía explicación */ }
     throw new Error(msg);
   }
   return { perfil: mPerfil(data.perfil), clave: data.clave };
