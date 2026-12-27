@@ -2,23 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RANGOS_DEFAULT, asistio, noAsistio } from '../src/lib/clinico.js';
-import { fueraDeRango, rangosDe, resumenMes } from '../src/lib/sdis.js';
+import { rangosDe } from '../src/lib/sdis.js';
 
-const r = (id, apellidos, rangos = {}, estado = 'activo') => ({ id, nombres: 'N', apellidos, estado, rangos });
-const n = (personaId, fecha, signos, tipo = 'evolucion') => ({ personaId, fecha, signos, tipo });
 
-test('mensual: consolida por persona con sus propios rangos', () => {
-  const gente = [r('a', 'Zea', { spo2: { v_min: 88, c_min: 85 } }), r('b', 'Arias'), r('c', 'Egresó con notas', {}, 'egresado'), r('d', 'Egresó sin notas', {}, 'egresado')];
-  const { filas, generales } = resumenMes([n('a', '2026-12-01', { spo2: 90 }), n('a', '2026-12-01', { spo2: 86 }), n('b', '2026-12-02', { spo2: 89, ta_s: 120 }), n('c', '2026-12-02', {}, 'novedad_salud'), n(null, '2026-12-02', {}, 'general_jornada')], gente, RANGOS_DEFAULT);
-  assert.deepEqual(filas.map((f) => f.residente.id), ['b', 'c', 'a']);
-  assert.equal(generales, 1);
-  assert.deepEqual(filas[2].signos.spo2, { n: 2, min: 86, max: 90, ultimo: 86, vigilancia: 1, critico: 0 });
-  assert.equal(filas[2].dias, 1); assert.equal(filas[2].notas, 2);
-  assert.equal(filas[0].signos.spo2.critico, 1, '89 es crítico con el rango general');
-  assert.equal(filas[1].novedades, 1);
-  assert.equal(fueraDeRango(n('a', '', { spo2: 90 }), gente[0], RANGOS_DEFAULT), false);
-  assert.equal(fueraDeRango(n('b', '', { spo2: 90 }), gente[1], RANGOS_DEFAULT), true);
-  assert.equal(rangosDe(gente[0], RANGOS_DEFAULT).find((x) => x.k === 'spo2').propio, true);
+test('rangos: se marca el que es propio de la persona', () => {
+  const x = rangosDe({ rangos: { spo2: { v_min: 88, c_min: 85 } } }, RANGOS_DEFAULT);
+  assert.equal(x.find((r) => r.k === 'spo2').propio, true);
+  assert.match(x.find((r) => r.k === 'spo2').normal, /^88–/);
+  assert.equal(x.find((r) => r.k === 'fc').propio, false);
+});
+
+test('el registro mensual usa el mismo formato que el diario y lista todas las notas', () => {
+  const v = readFileSync('src/components/RegistroSdis.jsx', 'utf8');
+  assert.equal(v.match(/<table className="sdis-tabla">/g).length, 1, 'una sola tabla para los dos');
+  assert.match(v, /MENSUAL/);
 });
 
 test('asistencia: los estados anteriores cuentan como presente', () => {

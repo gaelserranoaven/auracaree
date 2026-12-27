@@ -1,7 +1,7 @@
 import { CheckCircle, MagnifyingGlass, Warning, DownloadSimple } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { ORDEN_SIGNOS, TIPO_LBL } from '../lib/clinico.js';
-import { esNovedad, fueraDeRango, rangosDe, resumenMes } from '../lib/sdis.js';
+import { esNovedad, rangosDe } from '../lib/sdis.js';
 import { useApp, useAccion, SdisHead, LeySdis, ChipsSignos } from './ui.jsx';
 import { Selector } from './Selector.jsx';
 import { nombreMes } from './Dotacion.jsx';
@@ -31,48 +31,6 @@ const FilaNota = ({ n, persona }) => (
   </tr>
 );
 
-const Mensual = ({ sede, mes, notas, residentes, personaId }) => {
-  const { rangos } = useApp();
-  const de = (id) => residentes.find((r) => r.id === id);
-  const { filas, generales } = resumenMes(notas, residentes, rangos);
-  const mostradas = personaId ? filas.filter((f) => f.residente.id === personaId) : filas;
-  const claves = ORDEN_SIGNOS.filter((k) => rangos[k]);
-  // Con una persona elegida va todo su mes. Con todas, el detalle trae novedades y signos fuera de rango, y dice cuántas notas quedaron por fuera.
-  const suyas = personaId ? notas.filter((n) => n.personaId === personaId) : notas;
-  const detalle = personaId ? suyas : suyas.filter((n) => esNovedad(n) || fueraDeRango(n, de(n.personaId), rangos));
-  const omitidas = suyas.length - detalle.length;
-  return (
-    <div className="sdis">
-      <SdisHead titulo="SECCIÓN 6. NOVEDADES DE SALUD · CONSOLIDADO MENSUAL" sede={sede} periodo={nombreMes(mes)} extra={personaId ? <span><b>PERSONA:</b> {de(personaId)?.nombres} {de(personaId)?.apellidos}</span> : null} />
-      <table className="sdis-tabla sdis-densa">
-        <thead><tr><th>Persona mayor</th><th>Documento</th><th>Días con registro</th><th>Notas</th><th>Novedades</th>{claves.map((k) => <th key={k}>{rangos[k].lbl}<br />mín – máx (último)</th>)}</tr></thead>
-        <tbody>
-          {mostradas.map((f) => (
-            <tr key={f.residente.id}>
-              <td>{f.residente.nombres} {f.residente.apellidos}{f.residente.estado === 'egresado' && ' (egresado)'}</td><td>{f.residente.doc}</td><td>{f.dias}</td><td>{f.notas}</td><td>{f.novedades}</td>
-              {claves.map((k) => { const s = f.signos[k]; return (
-                <td key={k}>{s ? <>{s.min} – {s.max} ({s.ultimo}){s.critico > 0 && <div className="sdis-c">▲ {s.critico} crítico{s.critico > 1 ? 's' : ''}</div>}{s.vigilancia > 0 && <div className="sdis-v">● {s.vigilancia} en vigilancia</div>}</> : '—'}</td>
-              ); })}
-            </tr>
-          ))}
-          {mostradas.length === 0 && <tr><td colSpan={5 + claves.length}>Sin personas para mostrar.</td></tr>}
-        </tbody>
-      </table>
-      <RangosPersonas personas={mostradas.map((f) => f.residente)} />
-      <div className="sdis-titulo">{personaId ? 'TODAS LAS NOTAS DEL MES' : 'NOVEDADES Y SIGNOS FUERA DE RANGO DEL MES'}</div>
-      <table className="sdis-tabla">
-        <thead><tr><th>Fecha</th><th>Hora</th><th>Descripción novedades de salud</th><th>Nombre, identificación y firma</th></tr></thead>
-        <tbody>
-          {detalle.map((n) => <FilaNota key={n.id} n={n} persona={personaId ? null : de(n.personaId)} />)}
-          {detalle.length === 0 && <tr><td colSpan="4">Sin novedades en este mes.</td></tr>}
-        </tbody>
-      </table>
-      <div className="sdis-pie">Total del mes: {suyas.length} notas{!personaId && generales > 0 ? `, ${generales} de ellas generales de la jornada` : ''}. {omitidas > 0 && `No se listan ${omitidas} notas de evolución con signos en rango; están completas en el registro diario y en el de cada persona. `}Vigilancia y crítico se calculan con los rangos vigentes al generar este documento.</div>
-      <LeySdis />
-    </div>
-  );
-};
-
 export const RegistroSdis = ({ sede, residentes, onCargarDia, onCargarMes, onVerificar, onImprimir, modoInicial = 'dia' }) => {
   const { hoy, jornada, avisar } = useApp();
   const [modo, setModo] = useState(modoInicial);
@@ -96,7 +54,10 @@ export const RegistroSdis = ({ sede, residentes, onCargarDia, onCargarMes, onVer
   const de = (id) => residentes.find((x) => x.id === id);
   const verificar = () => ejecutar(async () => setCadena(await onVerificar(sede.id)));
   const imprimir = () => { onImprimir(modo === 'dia' ? 'imprimir_sdis' : 'imprimir_sdis_mes', sede.id, clave); window.print(); };
-  const conSignos = residentes.filter((r) => (filas || []).some((n) => n.personaId === r.id && Object.keys(n.signos || {}).length));
+  const mensual = modo === 'mes';
+  const persona = mensual && personaId ? de(personaId) : null;
+  const visibles = (filas || []).filter((n) => !persona || n.personaId === persona.id);
+  const conSignos = residentes.filter((r) => visibles.some((n) => n.personaId === r.id && Object.keys(n.signos || {}).length));
 
   return (
     <div>
@@ -125,21 +86,21 @@ export const RegistroSdis = ({ sede, residentes, onCargarDia, onCargarMes, onVer
       )}
 
       {!filas ? <div className="panel"><div className="vacio" role="status">{error || 'Cargando…'}</div></div> : (
-        <div id="zona-print" className={'tabla-scroll' + (modo === 'mes' ? ' apaisada' : '')} style={{ marginTop: '14px' }}>
-          {modo === 'mes' ? <Mensual sede={sede} mes={mes} notas={filas} residentes={residentes} personaId={personaId} /> : (
-            <div className="sdis">
-              <SdisHead titulo="SECCIÓN 6. REGISTRO DIARIO NOVEDADES SALUD" sede={sede} jornada={fecha === hoy ? jornada : null} fecha={fecha} />
-              <table className="sdis-tabla">
-                <thead><tr><th>Fecha</th><th>Hora</th><th>Descripción novedades de salud</th><th>Nombre, identificación y firma</th></tr></thead>
-                <tbody>
-                  {filas.length === 0 && <tr><td colSpan="4">Sin novedades registradas para esta fecha.</td></tr>}
-                  {filas.map((n) => <FilaNota key={n.id} n={n} persona={de(n.personaId)} />)}
-                </tbody>
-              </table>
-              <RangosPersonas personas={conSignos} />
-              <LeySdis />
-            </div>
-          )}
+        <div id="zona-print" className="tabla-scroll" style={{ marginTop: '14px' }}>
+          <div className="sdis">
+            <SdisHead titulo={`SECCIÓN 6. REGISTRO ${mensual ? 'MENSUAL' : 'DIARIO'} NOVEDADES SALUD`} sede={sede} jornada={!mensual && fecha === hoy ? jornada : null} fecha={fecha} periodo={mensual ? nombreMes(mes) : null}
+              extra={persona ? <span><b>PERSONA:</b> {persona.nombres} {persona.apellidos}</span> : null} />
+            <table className="sdis-tabla">
+              <thead><tr><th>Fecha</th><th>Hora</th><th>Descripción novedades de salud</th><th>Nombre, identificación y firma</th></tr></thead>
+              <tbody>
+                {visibles.length === 0 && <tr><td colSpan="4">Sin novedades registradas {mensual ? 'en este mes' : 'para esta fecha'}.</td></tr>}
+                {visibles.map((n) => <FilaNota key={n.id} n={n} persona={de(n.personaId)} />)}
+              </tbody>
+            </table>
+            {mensual && <div className="sdis-pie">Total del mes: {visibles.length} notas.</div>}
+            <RangosPersonas personas={conSignos} />
+            <LeySdis />
+          </div>
         </div>
       )}
     </div>

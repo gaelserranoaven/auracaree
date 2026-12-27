@@ -7,9 +7,9 @@ Orden para publicar: primero la app, después la migración 08. La app funciona 
 - **Listas desplegables propias** (`Selector.jsx`): sede con cupos ocupados, buscador en listas largas, teclado completo y, en celular, una hoja que sube desde abajo.
 - **Asistencia**: "Asistió / No asistió" con motivo. Nadie firma en pantalla; el PDF deja la columna Firma en blanco porque el formato oficial se firma a mano. Los registros anteriores de "firma" y "no firma" cuentan como presentes.
 - **Profesional a cargo**: se elige del equipo de la sede. "Otra persona" queda para talleristas sin cuenta.
-- **Registro SDIS**: rangos clínicos de cada persona y registro mensual consolidado, que dice cuántas notas no lista.
+- **Registro SDIS**: rangos clínicos de cada persona y registro mensual con el mismo formato del diario, para todas las personas o para una.
 - **Dotación**: exportación a PDF de las secciones 1 (por mes) y 4.
-- **Inventario** (SuperAdmin y Administrador de Sede): existencias, mínimos, entradas, salidas, bajas y conteo físico. Las entregas descuentan solas y no se puede entregar lo que no hay. Un elemento sin control de existencias se comporta como antes.
+- **Inventario** (SuperAdmin y Administrador de Sede): existencias, mínimos, entradas, salidas, bajas y conteo físico. Las entregas descuentan solas y no se puede entregar lo que no hay. Un elemento sin control de existencias se comporta como antes. La alerta empieza en las últimas 5 unidades (se puede cambiar por elemento) y permanece mientras falten. Los dos roles pueden agregar elementos nuevos.
 - **Auditoría en lenguaje corriente**: quién, qué y de qué valor a cuál. No muestra datos de salud.
 - **Crear cuenta**: el botón dice qué falta en vez de quedar gris, y el error explica el motivo.
 - **Verificación en dos pasos** opcional en Mi perfil, exigida por la base (aal2) a quien la activa cuando se aplique la migración 08.
@@ -40,7 +40,7 @@ Orden para publicar: primero la app, después la migración 08. La app funciona 
   - un Android y un iPhone reales, un lector de pantalla real y un navegador sin service worker (Firefox no está instalado);
   - `app.js` creció 6,1 KB (2,2 KB comprimido) y el tope fijado era 5 KB;
   - las capturas de pantalla de "borrar los datos del sitio" para la guía de soporte.
-- **Nada está publicado.** Falta el visto bueno de Gael, la prueba en celulares reales y una semana de observación.
+- **Publicado el 2026-12-26** con el visto bueno de Gael. Quedan pendientes la prueba en celulares reales y la semana de observación.
 
 ### Pre-lanzamiento, Fase F: operación (guías y scripts; nada ejecutado contra el piloto)
 - **Hallazgo (2026-12-08):** el proyecto Supabase `auracare` está **en pausa** (estado `INACTIVE`) y su dominio no resuelve. Mientras siga así, nadie puede ingresar a la app.

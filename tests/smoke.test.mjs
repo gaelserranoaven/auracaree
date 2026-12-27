@@ -168,6 +168,8 @@ test('dotación se exporta en el formato de la Sección 1, con el encabezado vig
 test('inventario: avisa lo que se agota y no se cae si falta la migración', () => {
   assert.match(html.inventario, /Por agotarse<\/span>/);
   assert.match(html.inventario, /Sin control<\/span>/);
+  assert.match(html.inventario, /Quedan pocas:<\/b> .*\(2\)/);
+  assert.match(html.inventario, /Agregar un elemento nuevo/);
   assert.match(html.inventarioSinMigrar, /migración 08/);
 });
 

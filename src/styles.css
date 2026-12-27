@@ -883,3 +883,7 @@ table.sdis-densa th{letter-spacing:0;text-transform:none}
 .codigo-mfa{font-size:22px!important;letter-spacing:.3em;max-width:220px}
 .mfa-qr{display:block;margin:10px 0;background:#fff;padding:8px;border-radius:12px;border:1px solid var(--linea)}
 .mfa-secreto{font-size:13px;color:var(--texto-2);overflow-wrap:anywhere}
+.inv-alerta{align-items:center;margin:0 0 16px;font-size:14px}
+.inv-alerta span{flex:1}
+.inv-nuevo{display:grid;gap:12px;max-width:560px;justify-items:start}
+.inv-nuevo .field{width:100%;margin:0}

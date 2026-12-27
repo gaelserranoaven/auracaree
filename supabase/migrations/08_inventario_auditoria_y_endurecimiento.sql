@@ -239,7 +239,7 @@ alter table public.elementos_dotacion add constraint elementos_datos_ck
   check (key ~ '^[A-Z0-9_]{2,40}$' and char_length(trim(nombre)) between 3 and 120 and char_length(regla) <= 300) not valid;
 grant insert on public.elementos_dotacion to authenticated;
 create policy elementos_insert on public.elementos_dotacion for insert to authenticated
-  with check (private.tiene_rol('superadmin'));
+  with check (private.tiene_rol('superadmin','admin_sede'));
 create trigger audit_elementos_insert after insert on public.elementos_dotacion for each row execute function private.auditar();
 
 create table public.inventario (
@@ -247,7 +247,7 @@ create table public.inventario (
   sede_id text not null references public.sedes(id),
   elemento text not null references public.elementos_dotacion(key),
   existencias int not null default 0 check (existencias >= 0),
-  minimo int not null default 0 check (minimo between 0 and 100000),
+  minimo int not null default 5 check (minimo between 0 and 100000),
   actualizado_en timestamptz not null default now(),
   unique (sede_id, elemento)
 );

@@ -13,6 +13,36 @@ const TIPOS = [
 const TIPO_LBL = { ...Object.fromEntries(TIPOS.map((t) => [t.value, t.label])), entrega: 'Entrega de dotación' };
 const nivel = (x) => (!x ? ['Sin control', 'inactivo'] : x.existencias === 0 ? ['Agotado', 'c'] : x.existencias <= x.minimo ? ['Por agotarse', 'v'] : ['Suficiente', 'ok']);
 
+const NUEVO = { nombre: '', enDotacion: false };
+
+/* Aviso que permanece mientras haya algo agotado o en su mínimo (5 si nadie lo cambia). */
+export const AlertaExistencias = ({ existencias, elementos, irInventario }) => {
+  const nombre = (x) => (elementos.find((e) => e.key === x.elemento) || {}).nombre || 'Elemento';
+  const agotados = existencias.filter((x) => x.existencias === 0);
+  const pocos = existencias.filter((x) => x.existencias > 0 && x.existencias <= x.minimo);
+  if (!agotados.length && !pocos.length) return null;
+  return (
+    <div className={'nota-aviso no-print inv-alerta' + (agotados.length ? ' rojo' : '')} role="status"><IconoAviso t={agotados.length ? 'error' : 'alerta'} />
+      <span>{agotados.length > 0 && <><b>Ya no hay existencias:</b> {agotados.map(nombre).join(', ')}. </>}{pocos.length > 0 && <><b>Quedan pocas:</b> {pocos.map((x) => `${nombre(x)} (${x.existencias})`).join(', ')}.</>}</span>
+      {irInventario && <button className="mini-btn" onClick={irInventario}>Ver inventario</button>}</div>
+  );
+};
+
+// La misma alerta fuera del módulo (Panel y Dotación), al día aunque la entrega se registre en otro equipo
+export const VigiaInventario = ({ sede, elementos, onCargar, onSuscribir, irInventario }) => {
+  const [lista, setLista] = useState([]);
+  const [fallo, setFallo] = useState(false);
+  useEffect(() => {
+    let vivo = true; let t;
+    const leer = () => onCargar(sede.id).then((d) => { if (vivo) { setLista(d ? d.existencias : []); setFallo(false); } }, () => { if (vivo) setFallo(true); });
+    setLista([]); leer();
+    const cortar = onSuscribir(['inventario'], () => { clearTimeout(t); t = setTimeout(leer, 400); });
+    return () => { vivo = false; clearTimeout(t); cortar(); };
+  }, [sede.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (fallo) return <div className="nota-aviso no-print inv-alerta" role="status"><IconoAviso t="alerta" /><span>No se pudieron revisar las existencias del inventario.</span></div>;
+  return <AlertaExistencias existencias={lista} elementos={elementos} irInventario={irInventario} />;
+};
+
 const Minimo = ({ x, nombre, onGuardar }) => {
   const [v, setV] = useState(x.minimo);
   const [ocupado, ejecutar] = useAccion();
@@ -32,7 +62,7 @@ export const Inventario = ({ sede, elementos, puedeCrearElemento, onCargar, onMo
   const [d, setD] = useState(inicial); // undefined = cargando · null = falta la migración 08
   const [error, setError] = useState('');
   const [f, setF] = useState({ elemento: '', tipo: 'entrada', cantidad: '', motivo: '' });
-  const [nuevo, setNuevo] = useState(null);
+  const [nuevo, setNuevo] = useState(NUEVO);
   const [ocupado, ejecutar] = useAccion();
   const cargar = () => onCargar(sede.id).then((x) => { setD(x); setError(''); }, (e) => setError(e.message));
 
@@ -60,7 +90,7 @@ export const Inventario = ({ sede, elementos, puedeCrearElemento, onCargar, onMo
   const saldo = !cantidadOk || !f.elemento ? null : f.tipo === 'conteo' ? n : (actual?.existencias || 0) + (f.tipo === 'entrada' ? n : -n);
   const pideMotivo = f.tipo === 'salida' || f.tipo === 'baja' || (f.tipo === 'conteo' && actual && cantidadOk && n !== actual.existencias);
   const guardar = () => ejecutar(async () => { await onMover(sede.id, f); setF((p) => ({ ...p, cantidad: '', motivo: '' })); await cargar(); avisar('Movimiento registrado'); });
-  const crear = () => ejecutar(async () => { const e = await onCrearElemento(nuevo); setNuevo(null); setF((p) => ({ ...p, elemento: e.key, tipo: 'entrada' })); avisar(`"${e.nombre}" agregado. Registra cuántos hay para empezar a controlarlo.`); });
+  const crear = () => ejecutar(async () => { const e = await onCrearElemento(nuevo); setNuevo(NUEVO); setF((p) => ({ ...p, elemento: e.key, tipo: 'entrada' })); avisar(`"${e.nombre}" agregado. Registra cuántos hay para empezar a controlarlo.`); });
 
   return (
     <div>
@@ -69,6 +99,7 @@ export const Inventario = ({ sede, elementos, puedeCrearElemento, onCargar, onMo
         <div className="spacer"></div>
         <button className="btn btn-tinta" onClick={() => { onImprimir?.(sede.id, hoy); window.print(); }}><DownloadSimple className="ico-txt" aria-hidden="true" />Exportar inventario (PDF)</button>
       </div>
+      <AlertaExistencias existencias={d.existencias} elementos={elementos} />
       <div className="grid-kpi no-print">
         <div className="kpi"><div className="lbl">Elementos controlados</div><div className="val">{d.existencias.length}<span style={{ fontSize: '16px', color: 'var(--texto-2)' }}>/{elementos.length}</span></div></div>
         <div className="kpi"><div className="lbl">Por agotarse</div><div className="val">{porAgotarse}</div></div>
@@ -92,13 +123,6 @@ export const Inventario = ({ sede, elementos, puedeCrearElemento, onCargar, onMo
               {saldo !== null && <div className={'nota-aviso' + (saldo < 0 ? ' rojo' : '')} role="status" style={{ marginTop: 0 }}><IconoAviso t={saldo < 0 ? 'error' : 'info'} /><span>{saldo < 0 ? `No alcanza: hay ${actual?.existencias || 0}.` : `Hay ${actual?.existencias ?? 0}. Quedarán ${saldo}.`}</span></div>}
               <button className="btn btn-primary" disabled={ocupado || saldo === null || saldo < 0 || (pideMotivo && f.motivo.trim().length < 3)} onClick={guardar}>Registrar movimiento</button>
             </div>
-            {puedeCrearElemento && (nuevo ? (
-              <div className="tarjeta-turno" style={{ marginTop: '14px' }}>
-                <div className="field"><label htmlFor={id + 'nn'}>Nombre del elemento</label><input id={id + 'nn'} autoFocus maxLength={120} value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} placeholder="Guantes de nitrilo talla M" /></div>
-                <label className="inv-check"><input type="checkbox" checked={nuevo.enDotacion} onChange={(e) => setNuevo({ ...nuevo, enDotacion: e.target.checked })} />Se entrega a las personas mayores (aparece en Dotación)</label>
-                <div className="u-acciones"><button className="btn btn-ghost" onClick={() => setNuevo(null)}>Cancelar</button><button className="btn btn-primary" disabled={ocupado || nuevo.nombre.trim().length < 3} onClick={crear}>Agregar</button></div>
-              </div>
-            ) : <button className="btn-enlace" style={{ marginTop: '14px' }} onClick={() => setNuevo({ nombre: '', enDotacion: false })}>Agregar un elemento que no está en la lista</button>)}
           </div>
         </div>
 
@@ -113,6 +137,17 @@ export const Inventario = ({ sede, elementos, puedeCrearElemento, onCargar, onMo
           </div>
         </div>
       </div>
+
+      {puedeCrearElemento && (
+        <div className="panel no-print" style={{ marginTop: '18px' }}>
+          <div className="panel-head"><h3>Agregar un elemento nuevo</h3><span className="panel-sub">Guantes, medicamentos u otro insumo. Queda en la lista de todas las sedes.</span></div>
+          <div className="panel-body inv-nuevo">
+            <div className="field"><label htmlFor={id + 'nn'}>Nombre del elemento</label><input id={id + 'nn'} maxLength={120} value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} placeholder="Guantes de nitrilo talla M" /></div>
+            <label className="inv-check"><input type="checkbox" checked={nuevo.enDotacion} onChange={(e) => setNuevo({ ...nuevo, enDotacion: e.target.checked })} />Se entrega a las personas mayores (aparece en Dotación)</label>
+            <button className="btn btn-primary" disabled={ocupado || nuevo.nombre.trim().length < 3} onClick={crear}>Agregar elemento</button>
+          </div>
+        </div>
+      )}
 
       <div className="panel no-print" style={{ marginTop: '18px' }}>
         <div className="panel-head"><h3>Últimos movimientos</h3><span className="panel-sub">No se editan ni se borran. Un error se corrige con un conteo físico.</span></div>

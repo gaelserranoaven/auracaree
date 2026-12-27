@@ -79,7 +79,7 @@ export const Asistencia = ({ sede, residentes, asistencias, actividades, puedeEd
                         </span>
                         {no && (
                           <div className="motivo-asistencia">
-                            <Selector etiqueta={`Motivo por el que ${nombre} no asistió`} titulo="Motivo" variante="chico" placeholder="Agregar motivo" disabled={!puedeEditar || ocupado} value={a.motivo}
+                            <Selector etiqueta={`Motivo por el que ${nombre} no asistió`} titulo="Motivo" variante="chico" placeholder="Motivo (opcional)" disabled={!puedeEditar || ocupado} value={a.motivo}
                               onChange={(m) => marcar(r.id, 'no_asistio', m)} opciones={MOTIVOS_NO_ASISTIO.map((m) => ({ value: m, label: m }))} />
                           </div>
                         )}

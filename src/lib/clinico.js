@@ -21,7 +21,7 @@ export const PERMISOS = {
   asistencia: ['auxiliar', 'profesional', 'admin_sede', 'admin_turno', 'superadmin'],
   dotacion: ['auxiliar', 'admin_sede', 'admin_turno', 'superadmin'],
   inventario: ['superadmin', 'admin_sede'],
-  elementosInventario: ['superadmin'],
+  elementosInventario: ['superadmin', 'admin_sede'],
   turno: ['auxiliar', 'profesional', 'admin_sede', 'admin_turno', 'medico', 'superadmin'],
   config: ['superadmin', 'admin_sede'],
   rangosGlobales: ['superadmin'],

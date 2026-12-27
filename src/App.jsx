@@ -14,7 +14,7 @@ import { Ficha } from './components/Ficha.jsx';
 import { NuevaNota, hayBorrador, borrarBorrador } from './components/NuevaNota.jsx';
 import { Asistencia } from './components/Asistencia.jsx';
 import { Dotacion } from './components/Dotacion.jsx';
-import { Inventario } from './components/Inventario.jsx';
+import { Inventario, VigiaInventario } from './components/Inventario.jsx';
 import { Selector } from './components/Selector.jsx';
 import { PedirCodigo, SegundoFactor } from './components/SegundoFactor.jsx';
 import { EntregaTurno } from './components/EntregaTurno.jsx';
@@ -440,6 +440,7 @@ export const App = () => {
             </div>
           </div>
 
+          {['panel', 'dotacion'].includes(vista) && puede(rolId, 'inventario') && <VigiaInventario sede={sede} elementos={elementos} onCargar={api.cargarInventario} onSuscribir={api.suscribir} irInventario={() => navegarA('inventario')} />}
           {vista === 'panel' && <Dashboard sede={sede} residentes={resSede} notas={notas} alertas={alertas} asistencias={asistencias} turnos={turnos}
             onAtender={acciones.atenderAlerta} puedeAtender={puede(rolId, 'atenderAlerta')} irFicha={irFicha} />}
 
