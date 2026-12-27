@@ -69,6 +69,8 @@ const pantallas = {
   dashboardFalta: <Dashboard sede={sede} residentes={res} notas={[]} alertas={[]} asistencias={{ [`s1|${hoy}|r1`]: { id: 'x', estado: 'no_asistio', motivo: '' } }} turnos={[]} onAtender={noop} irFicha={noop} />,
   inventario: <Inventario sede={sede} elementos={[...elementos, { key: 'GUANTES', nombre: 'Guantes', regla: 'Insumo', enDotacion: false }]} puedeCrearElemento onCargar={noop} onSuscribir={noop}
     inicial={{ existencias: [{ id: 's1|DESODORANTE', sedeId: 's1', elemento: 'DESODORANTE', existencias: 2, minimo: 5 }], movimientos: [{ id: 'm1', elemento: 'DESODORANTE', tipo: 'entrega', cantidad: 1, saldo: 2, motivo: '', quien: 'Claudia', createdAt: '2026-09-26T12:10:00Z' }] }} />,
+  inventarioAuditor: <Inventario sede={sede} elementos={[...elementos, { key: 'GUANTES', nombre: 'Guantes', regla: 'Insumo', enDotacion: false }]} soloLectura onCargar={noop} onSuscribir={noop}
+    inicial={{ existencias: [{ id: 's1|DESODORANTE', sedeId: 's1', elemento: 'DESODORANTE', existencias: 2, minimo: 5 }], movimientos: [{ id: 'm1', elemento: 'DESODORANTE', tipo: 'entrega', cantidad: 1, saldo: 2, motivo: '', quien: 'Claudia', createdAt: '2026-09-26T12:10:00Z' }] }} />,
   inventarioSinMigrar: <Inventario sede={sede} elementos={elementos} onCargar={noop} onSuscribir={noop} inicial={null} />,
   pedirCodigo: <PedirCodigo onVerificar={noop} onSalir={noop} />,
   segundoFactor: <SegundoFactor recomendado onEstado={noop} onIniciar={noop} onConfirmar={noop} onQuitar={noop} />,

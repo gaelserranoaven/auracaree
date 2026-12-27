@@ -185,3 +185,9 @@ test('"Descargar la app" de la página de inicio lleva a instalar desde el naveg
   assert.match(html.avisoInstalarSinBoton, /menú del navegador/);
   assert.doesNotMatch(html.login, /login-instalar/, 'sin #instalar el ingreso queda como siempre');
 });
+
+test('inventario del auditor: ve existencias y movimientos, sin registrar ni agregar', () => {
+  assert.match(html.inventarioAuditor, /Existencias/);
+  assert.match(html.inventarioAuditor, /Últimos movimientos/);
+  assert.doesNotMatch(html.inventarioAuditor, /Registrar movimiento|Agregar un elemento nuevo|inv-minimo/);
+});

@@ -56,7 +56,7 @@ const Minimo = ({ x, nombre, onGuardar }) => {
   );
 };
 
-export const Inventario = ({ sede, elementos, puedeCrearElemento, onCargar, onMover, onMinimo, onCrearElemento, onSuscribir, onImprimir, inicial }) => {
+export const Inventario = ({ sede, elementos, soloLectura, puedeCrearElemento, onCargar, onMover, onMinimo, onCrearElemento, onSuscribir, onImprimir, inicial }) => {
   const { hoy, avisar } = useApp();
   const id = useId();
   const [d, setD] = useState(inicial); // undefined = cargando · null = falta la migración 08
@@ -106,7 +106,8 @@ export const Inventario = ({ sede, elementos, puedeCrearElemento, onCargar, onMo
         <div className="kpi"><div className="lbl">Agotados</div><div className={'val' + (agotados ? ' alerta-c' : '')}>{agotados}</div></div>
       </div>
 
-      <div className="dos-col no-print">
+      <div className={soloLectura ? 'no-print' : 'dos-col no-print'}>
+        {!soloLectura && (<>
         <div className="panel">
           <div className="panel-head"><h3>Registrar movimiento</h3></div>
           <div className="panel-body">
@@ -125,13 +126,14 @@ export const Inventario = ({ sede, elementos, puedeCrearElemento, onCargar, onMo
             </div>
           </div>
         </div>
+        </>)}
 
         <div className="panel">
           <div className="panel-head"><h3>Existencias</h3></div>
           <div className="panel-body tabla-scroll">
             <table className="op">
               <thead><tr><th>Elemento</th><th>Hay</th><th>Mínimo</th><th>Estado</th></tr></thead>
-              <tbody>{filas.map(({ e, x }) => { const [t, c] = nivel(x); return <tr key={e.key}><td><b>{e.nombre}</b></td><td className="mono">{x ? x.existencias : '—'}</td><td>{x ? <Minimo x={x} nombre={e.nombre} onGuardar={async (i, v) => { await onMinimo(i, v); await cargar(); avisar('Mínimo guardado'); }} /> : '—'}</td><td><span className={'estado-pill ' + c}>{t}</span></td></tr>; })}</tbody>
+              <tbody>{filas.map(({ e, x }) => { const [t, c] = nivel(x); return <tr key={e.key}><td><b>{e.nombre}</b></td><td className="mono">{x ? x.existencias : '—'}</td><td>{!x ? '—' : soloLectura ? <span className="mono">{x.minimo}</span> : <Minimo x={x} nombre={e.nombre} onGuardar={async (i, v) => { await onMinimo(i, v); await cargar(); avisar('Mínimo guardado'); }} />}</td><td><span className={'estado-pill ' + c}>{t}</span></td></tr>; })}</tbody>
             </table>
             {filas.some((r) => !r.x) && <p className="form-ayuda" style={{ marginTop: '10px' }}>«Sin control»: se puede entregar sin límite de existencias. Registra una entrada o un conteo para empezar a controlarlo.</p>}
           </div>

@@ -463,7 +463,7 @@ export const App = () => {
             onEntrega={acciones.entrega} onPertenencia={acciones.pertenencia} onDevolucion={acciones.devolucion} onCargarMes={api.cargarEntregasMes}
             onImprimir={(accion, sid, periodo) => api.auditarLectura(accion, null, periodo, sid)} />}
 
-          {vista === 'inventario' && <Inventario sede={sede} elementos={elementos} puedeCrearElemento={puede(rolId, 'elementosInventario')} onCargar={api.cargarInventario} onMover={api.moverInventario} onMinimo={api.fijarMinimo}
+          {vista === 'inventario' && <Inventario sede={sede} elementos={elementos} soloLectura={!puede(rolId, 'inventario')} puedeCrearElemento={puede(rolId, 'elementosInventario')} onCargar={api.cargarInventario} onMover={api.moverInventario} onMinimo={api.fijarMinimo}
             onCrearElemento={acciones.crearElemento} onSuscribir={api.suscribir} onImprimir={(sid, fecha) => api.auditarLectura('imprimir_inventario', null, fecha, sid)} />}
 
           {vista === 'entrega' && <EntregaTurno sede={sede} residentes={resSede} notas={notas} alertas={alertas} turnos={turnos} recepciones={recepciones} usuario={perfil}

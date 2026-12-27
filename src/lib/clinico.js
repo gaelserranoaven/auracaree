@@ -6,7 +6,7 @@ export const ROLES = [
   { id: 'superadmin', nombre: 'Administrador General / SuperAdmin', modulos: ['panel', 'residentes', 'nueva', 'asistencia', 'dotacion', 'inventario', 'entrega', 'sdis', 'config', 'admin_usuarios', 'auditoria'], desc: 'Acceso total a las sedes y gestión de usuarios' },
   { id: 'admin_sede', nombre: 'Administrador de Sede', modulos: ['panel', 'residentes', 'asistencia', 'dotacion', 'inventario', 'entrega', 'sdis', 'config'], desc: 'Gestión operativa de su unidad' },
   { id: 'admin_turno', nombre: 'Administrador de Turno', modulos: ['panel', 'residentes', 'asistencia', 'dotacion', 'entrega', 'sdis'], desc: 'Supervisión operativa durante su turno' },
-  { id: 'auditor', nombre: 'Auditor de Inventario / Interventoría SDIS', modulos: ['panel', 'dotacion', 'sdis', 'auditoria'], desc: 'Supervisión de dotación, entregas y cumplimiento legal (solo lectura)' },
+  { id: 'auditor', nombre: 'Auditor de Inventario / Interventoría SDIS', modulos: ['panel', 'dotacion', 'inventario', 'sdis', 'auditoria'], desc: 'Supervisión de dotación, inventario, entregas y cumplimiento legal (solo lectura)' },
   { id: 'medico', nombre: 'Médico / Jefe de Enfermería', modulos: ['panel', 'residentes', 'nueva', 'entrega', 'sdis'], desc: 'Valoración clínica, evoluciones y entrega médica' },
   { id: 'profesional', nombre: 'Profesional Psicosocial', modulos: ['panel', 'residentes', 'nueva', 'asistencia', 'entrega', 'sdis'], desc: 'Sucesos con los usuarios, convivencia, actividades y entrega de turno psicosocial' },
 ];
