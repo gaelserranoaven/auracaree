@@ -168,7 +168,7 @@ export const SdisHead = ({ titulo, sede, jornada, fecha, periodo, extra }) => (
       </div>
       <div className="codigo">
         <div><b>Código:</b> FOR-PSS-729</div><div><b>Versión:</b> 1</div>
-        <div><b>Fecha:</b> Memo I2026008837 - 20/03/2026</div><div><b>Página:</b> ver pie de página</div>
+        <div><b>Fecha:</b> Memo I2026008837 - 20/03/2026</div>
       </div>
     </div>
     <div className="sdis-sub">Clasificación: Información Pública Reservada</div>

@@ -138,6 +138,7 @@ class Pestana {
     let codigo = 200; let cuerpo = '[]';
     if (p.request.method === 'OPTIONS' || u.pathname.startsWith('/auth/v1/logout')) { codigo = 204; cuerpo = ''; }
     else if (u.pathname.startsWith('/auth/v1/user')) cuerpo = JSON.stringify(sesionFalsa().user);
+    else if (u.pathname === '/rest/v1/rpc/equipo_sede') cuerpo = '[]'; // es una lectura, aunque viaje como POST
     else if (p.request.method !== 'GET') { codigo = 403; cuerpo = JSON.stringify({ message: 'El banco de pruebas no permite escrituras' }); this.escrituras.push(`${p.request.method} ${u.pathname}`); }
     else { const t = u.pathname.replace('/rest/v1/', ''); cuerpo = JSON.stringify(TABLAS[t] || []); }
     return this.enviar('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: codigo, responseHeaders: cab, body: Buffer.from(cuerpo).toString('base64') }).catch(() => {});

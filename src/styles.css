@@ -454,6 +454,8 @@
     .no-print{display:none!important}
     body *:not(:has(#zona-print)):not(#zona-print):not(#zona-print *){display:none!important}
     .shell,.main{display:block!important;padding:0!important;margin:0!important;min-height:0!important}
+    /* Navegadores sin :has(): se oculta sin sacar del flujo */
+    @supports not selector(:has(*)){body *{visibility:hidden}#zona-print,#zona-print *{visibility:visible}#zona-print{position:absolute;left:0;top:0;width:100%}}
     #zona-print{display:block!important;margin:0!important;overflow:visible!important}
     #zona-print.apaisada{page:apaisada}
     .sdis{border-radius:0}

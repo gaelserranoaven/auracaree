@@ -40,3 +40,14 @@ test('la lista de lecturas que anota la app es la que acepta la migración 08', 
   assert.deepEqual(conFrase, permitidas);
   for (const f of ['App', 'components/Dotacion', 'components/RegistroSdis']) for (const [, a] of readFileSync(`src/${f}.jsx`, 'utf8').matchAll(/'(imprimir_\w+|ver_ficha)'/g)) assert.ok(permitidas.includes(a), a);
 });
+
+test('la clave de un elemento nuevo cumple la regla de la base', () => {
+  const sql = readFileSync('supabase/migrations/08_inventario_auditoria_y_endurecimiento.sql', 'utf8');
+  const regla = new RegExp(sql.match(/key ~ '([^']+)'/)[1]);
+  const cuerpo = readFileSync('src/lib/api.js', 'utf8').match(/export async function crearElemento[\s\S]*?\n}/)[0];
+  const clave = cuerpo.match(/const key = (.+);/)[1];
+  for (const nombre of ['Pañal adulto talla L', '  Guantes (nitrilo) 100 und. ', 'Ñame & co', 'x'.repeat(119)]) {
+    const k = new Function('nombre', 'limpiar', `return ${clave}`)(nombre, (t, n) => String(t || '').trim().slice(0, n));
+    assert.match(k, regla, nombre);
+  }
+});

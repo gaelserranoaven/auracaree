@@ -100,6 +100,10 @@ Borra sobre `auth.users`, no sobre `perfiles`: así no quedan cuentas de Auth qu
 4. Registrar un conteo en Inventario y una entrega en Dotación; las existencias deben bajar.
 5. Volver a desplegar la función `crear-usuario` (acepta `localhost:3000` y deja el motivo de los fallos en el registro).
 
+### Primera activación de la verificación en dos pasos
+
+Pruébala primero con una cuenta de prueba, no con el único SuperAdmin: con la migración 08, quien la activa no ve ningún dato sin el código. Activa, cierra sesión, entra con el código y solo entonces actívala en las cuentas reales. Falta probarla contra el Supabase real.
+
 ### Alguien perdió el celular de la verificación en dos pasos
 
 Confirma la identidad por un canal conocido. En el panel de Supabase, abre **Authentication → Users**, elige a la persona y retira su factor de MFA. Al entrar de nuevo podrá activarlo en otro celular. Conviene que haya dos SuperAdmin, para que uno pueda ayudar al otro.
