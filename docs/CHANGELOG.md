@@ -7,8 +7,9 @@ Solo en el repositorio: nada de esto se aplicó en el proyecto de Supabase.
 - **Base de pruebas en memoria** (`tests/db/`, PGlite): se arma con las migraciones del repositorio y datos ficticios (dos sedes, una persona por rol). Corre con `npm test`, también antes de publicar.
 - **Migraciones recuperadas** del historial de Supabase: `00_esquema_inicial.sql` y `04a_habilitar_rls_tablas_nuevas.sql`. Con ellas la base se reconstruye solo con el repositorio.
 - **Pruebas nuevas**: aislamiento entre sedes por rol (tablas y funciones, con lista fija de reglas), tabla `alertas` (valores límite, rangos propios, quién atiende), registros sellados y eventos.
-- **Huecos conocidos**, escritos como pruebas `todo` hasta que se cierren: la clave de servicio puede borrar o vaciar alertas y vaciar actas y recibos de turno; un intento rechazado de editar una nota no queda registrado; no existe la nota aclaratoria.
 - **Migración 10, sin aplicar** (`10_eventos_soporte.sql`): bandeja de eventos para Aura Soporte. Falta decidir cómo se conecta Aura Soporte y quién escribe cada evento.
+- **Migración 11, sin aplicar** (`11_registros_clinicos_sin_borrado.sql`): entregas, actas y recibos de turno ya no se pueden vaciar; las alertas no se borran ni se vacían; y existe la nota aclaratoria (`notas.aclara_a`), que apunta a la nota que corrige sin tocarla. El sello de las notas existentes no cambia. Aún no hay pantalla para escribir la aclaratoria.
+- **Hueco conocido**, escrito como prueba `todo`: un intento rechazado de editar una nota no queda registrado. Falta decidir la vía, que tiene que ser externa a la transacción rechazada.
 
 ### Ajustes tras la demostración (2026-12-26)
 Publicado en `master` y migración 08 aplicada el 2026-12-26. Pendiente: probar con cuentas reales.

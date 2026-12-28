@@ -104,10 +104,12 @@ test('las alertas viajan por el canal de tiempo real', async () => {
 });
 
 // Hueco conocido (requisito 4): hoy la clave de servicio puede borrar o vaciar alertas. Pasará cuando se cierre.
-test('la clave de servicio no puede borrar ni vaciar alertas', { todo: 'pendiente: migración del requisito 4' }, async () => {
-  await db.exec('begin');
-  try {
-    assert.ok(await falla(comoServicio(db, (q) => q(`delete from public.alertas`))), 'delete');
-    assert.ok(await falla(comoServicio(db, (q) => q(`truncate public.alertas`))), 'truncate');
-  } finally { await db.exec('rollback; reset role;'); }
+test('la clave de servicio no puede borrar ni vaciar alertas', async () => {
+  const n = (await db.query(`select count(*) n from public.alertas`)).rows[0].n;
+  assert.ok(n > 0);
+  for (const sql of [`delete from public.alertas`, `truncate public.alertas`]) {
+    await db.exec('begin');
+    try { assert.match(await falla(comoServicio(db, (q) => q(sql))) || '', /inmutable/, sql); } finally { await db.exec('rollback; reset role;'); }
+  }
+  assert.equal((await db.query(`select count(*) n from public.alertas`)).rows[0].n, n);
 });

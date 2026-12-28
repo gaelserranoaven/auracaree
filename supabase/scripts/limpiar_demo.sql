@@ -88,6 +88,7 @@ order by d.sede_id;
 --   -- 3. Borrar
 --   alter table public.notas disable trigger notas_no_update_delete;
 --   alter table public.entregas disable trigger entregas_no_update_delete;
+--   alter table public.alertas disable trigger alertas_no_delete;   -- existe desde la migración 11; sin ella, quita esta línea y su pareja
 --   delete from public.alertas where persona_id = any (demo);
 --   delete from public.asistencias where persona_id = any (demo);
 --   delete from public.entregas where persona_id = any (demo);
@@ -97,6 +98,7 @@ order by d.sede_id;
 --   delete from public.residentes where id = any (demo);
 --   alter table public.notas enable trigger notas_no_update_delete;
 --   alter table public.entregas enable trigger entregas_no_update_delete;
+--   alter table public.alertas enable trigger alertas_no_delete;
 --   -- 4. Ninguna sede que estaba íntegra puede quedar rota
 --   for s in select id from public.sedes loop
 --     select * into v from public.verificar_cadena_notas(s.id);
