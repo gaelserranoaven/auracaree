@@ -38,6 +38,17 @@ test('la lista de lecturas que anota la app es la que acepta la migración 08', 
   for (const f of ['App', 'components/Dotacion', 'components/RegistroSdis']) for (const [, a] of readFileSync(`src/${f}.jsx`, 'utf8').matchAll(/'(imprimir_\w+|ver_ficha)'/g)) assert.ok(permitidas.includes(a), a);
 });
 
+// Si un nombre deja de coincidir, la API responde "función no encontrada" y la app leería directo: el SuperAdmin
+// vería solo sus propias notas, sin ningún error.
+test('la app llama a notas_super con los mismos parámetros que define la migración 12', () => {
+  const sql = readFileSync('supabase/migrations/12_lecturas_superadmin.sql', 'utf8');
+  const enBase = [...sql.match(/create function public\.notas_super\(([\s\S]*?)\) returns/)[1].matchAll(/\b(p_\w+)\b/g)].map((m) => m[1]).sort();
+  const api = readFileSync('src/lib/api.js', 'utf8');
+  const enApp = [...api.match(/db\.rpc\('notas_super', \{([^}]*)\}/)[1].matchAll(/\b(p_\w+):/g)].map((m) => m[1]).sort();
+  assert.equal(enBase.length, 6);
+  assert.deepEqual(enApp, enBase);
+});
+
 test('la clave de un elemento nuevo cumple la regla de la base', () => {
   const sql = readFileSync('supabase/migrations/08_inventario_auditoria_y_endurecimiento.sql', 'utf8');
   const regla = new RegExp(sql.match(/key ~ '([^']+)'/)[1]);

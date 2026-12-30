@@ -3,12 +3,13 @@
 ## [Sin publicar]
 
 ### Base de pruebas y bandeja de eventos (2026-12-27)
-Solo en el repositorio: nada de esto se aplicó en el proyecto de Supabase.
+Nada de esto se aplicó en el proyecto de Supabase. La app solo cambia por la migración 12 (lectura de notas del SuperAdmin y su frase en Auditoría); lo demás son pruebas y migraciones.
 - **Base de pruebas en memoria** (`tests/db/`, PGlite): se arma con las migraciones del repositorio y datos ficticios (dos sedes, una persona por rol). Corre con `npm test`, también antes de publicar.
 - **Migraciones recuperadas** del historial de Supabase: `00_esquema_inicial.sql` y `04a_habilitar_rls_tablas_nuevas.sql`. Con ellas la base se reconstruye solo con el repositorio.
 - **Pruebas nuevas**: aislamiento entre sedes por rol (tablas y funciones, con lista fija de reglas), tabla `alertas` (valores límite, rangos propios, quién atiende), registros sellados y eventos.
 - **Migración 10, sin aplicar** (`10_eventos_soporte.sql`): bandeja de eventos para Aura Soporte. Falta decidir cómo se conecta Aura Soporte y quién escribe cada evento.
 - **Migración 11, sin aplicar** (`11_registros_clinicos_sin_borrado.sql`): entregas, actas y recibos de turno ya no se pueden vaciar; las alertas no se borran ni se vacían; y existe la nota aclaratoria (`notas.aclara_a`), que apunta a la nota que corrige sin tocarla. El sello de las notas existentes no cambia. Aún no hay pantalla para escribir la aclaratoria.
+- **Migración 12, sin aplicar** (`12_lecturas_superadmin.sql`, 2026-12-30): el SuperAdmin ya no lee la tabla de notas directo; las pide a `notas_super`, que entrega las notas y deja en la auditoría quién, cuándo, qué sede, qué filtro y cuántas (nunca el texto). La app ya usa esa función cuando existe y lee como antes cuando no, así que funciona antes y después de aplicarla. La Auditoría muestra estas lecturas («consultó 12 notas clínicas del…»). Límites: solo cubre notas; no cubre el SQL Editor ni la clave de servicio; al SuperAdmin ya no le llegan en vivo las notas de otras personas.
 - **Hueco conocido**, escrito como prueba `todo`: un intento rechazado de editar una nota no queda registrado. Falta decidir la vía, que tiene que ser externa a la transacción rechazada.
 
 ### Ajustes tras la demostración (2026-12-26)

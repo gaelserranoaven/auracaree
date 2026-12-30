@@ -47,7 +47,9 @@ test('cada rol ve las notas y las personas de su propia sede', async () => {
 test('el SuperAdmin ve las dos sedes; sin sesión no se ve nada', async () => {
   await como(db, u.super, async (q) => {
     for (const [t, col] of Object.entries(TABLAS)) for (const s of ['s1', 's2']) {
-      assert.ok(Number((await q(`select count(*) n from public.${t} where ${col} = $1`, [s]))[0].n) > 0, `${t} ${s}`);
+      // Las notas las lee por la función que deja constancia (tests/db/accesos.test.mjs), no directo de la tabla.
+      const sql = t === 'notas' ? `select count(*) n from public.notas_super($1)` : `select count(*) n from public.${t} where ${col} = $1`;
+      assert.ok(Number((await q(sql, [s]))[0].n) > 0, `${t} ${s}`);
     }
   });
   for (const t of Object.keys(TABLAS)) {
@@ -57,14 +59,15 @@ test('el SuperAdmin ve las dos sedes; sin sesión no se ve nada', async () => {
 
 test('las funciones que la API expone tampoco entregan nada de la otra sede', async () => {
   const { rows } = await db.query(`select proname from pg_proc where pronamespace = 'public'::regnamespace order by 1`);
-  assert.deepEqual(rows.map((x) => x.proname), ['equipo_sede', 'verificar_cadena_notas'], 'hay una función nueva en public: agrégale su prueba de sede');
+  assert.deepEqual(rows.map((x) => x.proname), ['equipo_sede', 'notas_super', 'verificar_cadena_notas'], 'hay una función nueva en public: agrégale su prueba de sede');
   for (const rol of ROLES) await como(db, u[`${rol}_s1`], async (q) => {
+    for (const s of ['s1', 's2']) assert.match(await falla(q(`select * from public.notas_super('${s}')`)) || '', /solo para el SuperAdmin/, `${rol}: notas_super ${s}`);
     assert.equal((await q(`select * from public.equipo_sede('s2')`)).length, 0, `${rol}: equipo de s2`);
     assert.equal((await q(`select * from public.verificar_cadena_notas('s2')`))[0].total, 0, `${rol}: cadena de s2`);
     assert.ok((await q(`select * from public.equipo_sede('s1')`)).length > 0, `${rol}: equipo propio`);
     assert.equal((await q(`select * from public.verificar_cadena_notas('s1')`))[0].total, 1, `${rol}: cadena propia`);
   });
-  for (const f of [`public.equipo_sede('s1')`, `public.verificar_cadena_notas('s1')`, `private.puede_sede('s1')`]) {
+  for (const f of [`public.equipo_sede('s1')`, `public.verificar_cadena_notas('s1')`, `public.notas_super('s1')`, `private.puede_sede('s1')`]) {
     assert.match(await falla(como(db, null, (q) => q(`select * from ${f}`))) || '', /permission denied/, `anon llama ${f}`);
   }
 });

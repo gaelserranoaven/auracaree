@@ -66,6 +66,7 @@ export const App = () => {
   const [perfiles, setPerfiles] = useState([]);
   const [residentes, setResidentes] = useState([]);
   const [notas, setNotas] = useState([]);
+  const [cargas, setCargas] = useState(0);
   const [alertas, setAlertas] = useState([]);
   const [asistencias, setAsistencias] = useState({});
   const [actividades, setActividades] = useState([]);
@@ -124,6 +125,7 @@ export const App = () => {
 
   /* ---------- Carga de datos ---------- */
   const aplicarDatos = useCallback((d, p) => {
+    setCargas((n) => n + 1);
     setSedes(d.sedes); setPerfiles(d.perfiles); setResidentes(d.residentes); setNotas(d.notas); setAlertas(d.alertas);
     setAsistencias(d.asistencias); setActividades(d.actividades); setEntregas(d.entregas); setPertenencias(d.pertenencias);
     setConfig(d.config); setRangosBD(d.rangos); setElementos(d.elementos); setTurnos(d.turnos); setRecepciones(d.recepciones);
@@ -236,6 +238,16 @@ export const App = () => {
     return api.suscribir(['notas', 'alertas', 'asistencias', 'entregas', 'pertenencias', 'entregas_turno', 'recepciones_turno', 'residentes', 'actividades'], alCambio);
   }, [pantalla]);
 
+  // SuperAdmin: las notas de la sede activa llegan por la función del servidor que deja constancia de la lectura
+  useEffect(() => {
+    if (pantalla !== 'app' || !perfil || perfil.rolId !== 'superadmin' || !sedeId) return undefined;
+    let vivo = true;
+    api.cargarNotasSede(sedeId, hoy).then(
+      (lista) => { if (vivo && lista) setNotas((prev) => lista.reduce((acc, n) => upsert(acc, n), prev).sort(porFecha)); },
+      (e) => { if (vivo) avisar(e.message, 'error'); });
+    return () => { vivo = false; };
+  }, [pantalla, perfil, sedeId, hoy, cargas, avisar]);
+
   /* ---------- Navegación ---------- */
   const navegarA = (v) => { if (view !== v) { setNavStack((p) => [...p, v]); setView(v); } };
   const goBack = () => {
@@ -246,7 +258,7 @@ export const App = () => {
   const irFicha = (id) => {
     setFichaId(id); navegarA('ficha');
     api.auditarLectura('ver_ficha', 'residentes', id, sedeId);
-    api.cargarNotasPersona(id).then((lista) => setNotas((prev) => lista.reduce((acc, n) => upsert(acc, n), prev).sort(porFecha)), (e) => avisar(e.message, 'error'));
+    api.cargarNotasPersona(id, sedeId).then((lista) => setNotas((prev) => lista.reduce((acc, n) => upsert(acc, n), prev).sort(porFecha)), (e) => avisar(e.message, 'error'));
   };
 
   const guardarNota = async (datos) => {

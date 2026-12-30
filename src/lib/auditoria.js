@@ -72,7 +72,16 @@ export function describirEvento(a, ctx) {
   const quienPersona = persona(d.persona_id);
 
   let frase; let tono = 'cambio';
-  if (LECTURAS[a.accion]) {
+  if (a.accion === 'leer_notas') {
+    // La escribe el servidor cuando el SuperAdmin consulta notas (migración 12): cuántas, de quién y de qué fechas
+    tono = 'lectura';
+    const n = Number(d.cantidad) || 0;
+    const fechas = d.desde && d.desde === d.hasta ? ' del ' + fmtFecha(d.desde)
+      : d.desde && d.hasta ? ` del ${fmtFecha(d.desde)} al ${fmtFecha(d.hasta)}`
+        : d.desde ? ' desde el ' + fmtFecha(d.desde) : '';
+    frase = (n === 0 ? 'consultó las notas clínicas (no había ninguna)' : n === 1 ? 'consultó una nota clínica' : `consultó ${n} notas clínicas`)
+      + del(persona(d.persona_id)) + fechas;
+  } else if (LECTURAS[a.accion]) {
     tono = 'lectura';
     frase = LECTURAS[a.accion] + (a.accion === 'ver_ficha' ? del(persona(a.registroId) || 'una persona mayor') : periodo(a.registroId));
   } else if (a.accion === 'insert') {

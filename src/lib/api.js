@@ -111,6 +111,7 @@ export async function cargarTodo(perfil, hoy) {
   const desde = restarDias(hoy, 7);
   const mes1 = hoy.slice(0, 7) + '-01';
   const esSuper = perfil.rolId === 'superadmin';
+  soySuper = esSuper;
   const res = await Promise.all([
     db.from('sedes').select('*').order('nombre'),
     db.from('residentes').select('*').order('apellidos'),
@@ -157,10 +158,37 @@ export async function cargarTodo(perfil, hoy) {
   };
 }
 
-export async function cargarNotasPersona(personaId) {
+/* ---- Notas del SuperAdmin (requisito 3) ----
+   El SuperAdmin no lee la tabla de notas directo: pide las notas a una función del servidor que, en la misma
+   operación, deja constancia en la auditoría (migración 12). Sin esa migración la función no existe y se lee directo,
+   como antes. Devuelve las notas de la más nueva a la más vieja, o null si hay que leer directo. */
+let soySuper = false;
+let sinFuncionNotas = false;
+async function notasSuper({ sedeId, personaId = null, desde = null, hasta = null, tope = 0 }) {
+  if (!soySuper || sinFuncionNotas) return null;
+  const filas = [];
+  for (let antes = null; ;) {
+    const { data, error } = await db.rpc('notas_super', { p_sede: sedeId, p_persona: personaId, p_desde: desde, p_hasta: hasta, p_antes_seq: antes, p_limite: tope || PAGINA });
+    if (error) { if (sinMigrar(error)) { sinFuncionNotas = true; return null; } throw new Error(mensajeError(error)); }
+    filas.push(...data);
+    if (tope || data.length < PAGINA) return filas;
+    antes = data[data.length - 1].seq;
+  }
+}
+// Notas recientes de la sede activa para el SuperAdmin. null = no aplica (otro rol, o base sin la migración 12).
+export async function cargarNotasSede(sedeId, hoy) {
+  const filas = await notasSuper({ sedeId, desde: restarDias(hoy, 7), tope: 1000 });
+  return filas && enOrden(filas).map(mNota);
+}
+
+export async function cargarNotasPersona(personaId, sedeId) {
+  const delServidor = await notasSuper({ sedeId, personaId, tope: 500 });
+  if (delServidor) return enOrden(delServidor).map(mNota);
   return enOrden(ok(await db.from('notas').select('*').eq('persona_id', personaId).order('seq', { ascending: false }).limit(500))).map(mNota);
 }
 export async function cargarNotasDia(sedeId, fecha) {
+  const delServidor = await notasSuper({ sedeId, desde: fecha, hasta: fecha, tope: 1000 });
+  if (delServidor) return enOrden(delServidor).map(mNota);
   return enOrden(ok(await db.from('notas').select('*').eq('sede_id', sedeId).eq('fecha', fecha).order('seq', { ascending: false }).limit(1000))).map(mNota);
 }
 const finDeMes = (mes) => { const [a, m] = mes.split('-').map(Number); return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10); };
@@ -176,7 +204,9 @@ async function porPaginas(consulta) {
   }
 }
 export async function cargarNotasMes(sedeId, mes) {
-  return (await porPaginas(() => db.from('notas').select('*').eq('sede_id', sedeId).gte('fecha', mes + '-01').lte('fecha', finDeMes(mes)).order('seq'))).map(mNota);
+  const directo = () => porPaginas(() => db.from('notas').select('*').eq('sede_id', sedeId).gte('fecha', mes + '-01').lte('fecha', finDeMes(mes)).order('seq'));
+  const delServidor = await notasSuper({ sedeId, desde: mes + '-01', hasta: finDeMes(mes) });
+  return (delServidor ? enOrden(delServidor) : await directo()).map(mNota);
 }
 export async function cargarEntregasMes(sedeId, mes) {
   return (await porPaginas(() => db.from('entregas').select('*').eq('sede_id', sedeId).gte('fecha', mes + '-01').lte('fecha', finDeMes(mes)).order('created_at').order('id'))).map(mEntrega);

@@ -27,6 +27,14 @@ test('formato anterior: se entiende, sin inventar el valor que no se guardó', (
   assert.match(frase({ accion: 'imprimir_sdis', registroId: '2026-12-05' }), /exportó el registro diario de salud \(Sección 6\) del 0?5 de diciembre de 2026/);
 });
 
+test('lecturas de notas del SuperAdmin (las escribe el servidor): cuántas, de quién y de qué fechas', () => {
+  const leer = (detalle) => frase({ accion: 'leer_notas', tabla: 'notas', sedeId: 's1', detalle });
+  assert.equal(leer({ cantidad: 1, persona_id: 'r1', notas: ['n1'] }), 'Gael consultó una nota clínica de Ana Pérez');
+  assert.match(leer({ cantidad: 12, desde: '2026-12-05', hasta: '2026-12-05' }), /^Gael consultó 12 notas clínicas del 0?5 de diciembre de 2026$/);
+  assert.match(leer({ cantidad: 40, desde: '2026-12-01', hasta: '2026-12-31' }), /^Gael consultó 40 notas clínicas del 0?1 de diciembre de 2026 al 31 de diciembre de 2026$/);
+  assert.equal(leer({ cantidad: 0 }), 'Gael consultó las notas clínicas (no había ninguna)');
+});
+
 test('nada técnico llega a la pantalla, ni con filas desconocidas o dañadas', () => {
   const tablas = ['perfiles', 'residentes', 'sedes', 'config_sedes', 'rangos_clinicos', 'elementos_dotacion', 'actividades', 'entregas', 'pertenencias', 'inventario', 'inventario_movimientos', 'asistencias', 'tabla_rara', null];
   const detalles = [null, {}, { campos: ['campo_raro'] }, { otra_cosa: { a: 1 } }, { cambios: { x_y: [null, { z: 1 }] } }, { datos: {} }];
